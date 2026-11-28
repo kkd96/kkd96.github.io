@@ -17,6 +17,8 @@ Wang 与 Zhou（2020 MF）在连续时间均值–方差投资问题中算出了
 
 上一篇讨论了 Carmona 与 Laurière（2026 SIAM Review）提出的问题：**给定**一枚依状态而变的“硬币”，每隔一小段时间抛一次，会生成什么轨迹？这一篇再问，如果连硬币的正反面概率也交给控制者选择，哪条规则会胜出？答案取决于动作怎样进入状态方程，也取决于评分时是否给探索本身加分。[Carmona 与 Laurière 原文](https://doi.org/10.1137/25M1782856) · [上一篇《每一步都抽一个动作，能走出连续时间的松弛轨迹吗？》](/blog/mixed-policies-relaxed-controls/)
 
+[下载全文 PDF（含公式和三幅图）](/files/randomized-policies-entropy/reading-notes.pdf)
+
 [短时矩](#moments) · [边际分布与投影定理](#mimicking) · [鞅问题与网格执行](#martingale) · [等价性的层次](#equivalence) · [熵怎样进入目标](#entropy) · [香农熵与 KL](#shannon-kl) · [停时与切换](#dong-stopping-switching) · [数值与实证](#evidence)
 
 ## 1. 从短时矩出发，为什么要平均方差？
@@ -181,6 +183,11 @@ D_{\mathrm{KL}}(p\Vert U_K)=\log K-\mathcal H(p).
 
 这解释了为什么在固定动作集、固定期限的模型里，**奖励香农熵**和**惩罚相对于均匀策略的 KL**会选出同一个策略。若参考策略有偏好，它就会影响最优动作。仍用刚才两动作相差 1 分的例子，温度仍取 <span markdown="0">\(\lambda=1/\log 3\)</span>。惩罚 <span markdown="0">\(D_{\mathrm{KL}}(p\Vert q)\)</span> 时，最优策略选高分和低分动作的概率之比，是参考概率之比乘以 <span markdown="0">\(e^{1/\lambda}=3\)</span>。参考概率各半时，高分动作占 <span markdown="0">\(3/4\)</span>。若参考策略原先只给高分动作 <span markdown="0">\(1/4\)</span> 的概率，更新后两个动作恰好各半。
 
+<figure>
+  <a href="/files/randomized-policies-entropy/entropy-policy.png"><img src="/files/randomized-policies-entropy/entropy-policy.png" alt="两种参考策略下，高分动作的最优概率随温度升高而下降。在温度 1/log 3 处，两条曲线分别为 0.75 和 0.50。" loading="lazy"></a>
+  <figcaption>图 1　两个动作的得分相差 1。低温时策略倾向于高分动作。升温后，选择概率逐渐接近各自的参考概率。图中标出了正文里可以手算的两个点。</figcaption>
+</figure>
+
 在连续动作空间上，还要交代**密度相对于什么测度**。取参考测度 <span markdown="0">\(m\)</span>，密度为 <span markdown="0">\(p=d\pi/dm\)</span>，令熵为 <span markdown="0">\(-\int p\log p\,dm\)</span>。取 Lebesgue 测度得到微分熵，它依赖动作的计量单位。在整个实数轴上也没有均匀概率分布可作参照。若 <span markdown="0">\(m\)</span> 本身是参考概率分布，同一个积分给出负的相对熵 <span markdown="0">\(-D_{\mathrm{KL}}(\pi\Vert m)\)</span>。连续动作上的单点分布没有 Lebesgue 密度，所以讨论恢复严格动作时，要用分布的弱极限。
 
 具体求解时，一个动作的得分包括眼前奖励和它对未来价值的瞬时影响。设价值函数足够光滑。无熵时，用经典价值函数算出动作得分，分布只要集中在取得最高分的动作上，就能达到局部最大值。若有几个动作并列第一，也允许在它们之间随机选择。带上述熵时，用正则化价值函数 <span markdown="0">\(V_\lambda\)</span> 计算得分，即 <span markdown="0">\(H(a)=r(t,x,a)+\mathcal L_t^a V_\lambda(t,x)\)</span>。设归一化常数有限且为正，各项积分有定义且下式给出的策略可容许，HJB 中对分布的优化就变为
@@ -239,6 +246,11 @@ Z_\lambda&=\int_A e^{H(a)/\lambda}\,m(da),&
 
 第一项衡量总跳率偏离参考值多少，第二项衡量各目的地的选择概率偏离均匀分布多少。只有两个模式时，从当前模式出发只有一个目的地。此时目的地的香农熵为零，切换强度从参考值 1 提高到 2，仍会产生每单位时间 <span markdown="0">\(2\log 2-1\)</span> 的 KL 代价。原因很直观：两条链每次都跳到同一个地方，但一条平均等一个时间单位，另一条在保持该强度时平均只等半个时间单位。
 
+<figure>
+  <a href="/files/randomized-policies-entropy/switching-kl.png"><img src="/files/randomized-policies-entropy/switching-kl.png" alt="三模式切换中，固定总跳率时，两个目的地各占一半使惩罚最小；固定目的地概率相等时，总跳率为 2 使惩罚最小。" loading="lazy"></a>
+  <figcaption>图 2　三模式模型中，每个模式有两个可选目的地，参考强度各为 1。分别固定总跳率和目的地概率，就能单独看到两种偏离对 KL 代价的贡献。</figcaption>
+</figure>
+
 ## 5. 熵的效果，到底用什么来量？
 {: #evidence}
 
@@ -254,5 +266,10 @@ Z_\lambda&=\int_A e^{H(a)/\lambda}\,m(da),&
 | 同批股票等权组合 | 10.343% | 0.483 | 58.5% |
 
 CTRL 有较高的夏普比率，也经历了较深的最大回撤。若要从这两行追问“有多少增益来自熵”，更贴题的是同一论文的附录 H.6 表 13。把训练温度从基准 0.1 调到一半或两倍，在这组无成本回测里，各档夏普比率保留三位小数**都是 0.531**，年化收益介于 **12.210% 与 12.212%**。因此，在这段正温度区间内，结果对温度的选择相当稳定。由于该表没有零温度组，表 1 中两种策略的差额也就不能单独归给熵。[Huang、Jia 与 Zhou，附录 B.2、H.6 表 13](https://arxiv.org/html/2412.16175v5)
+
+<figure>
+  <a href="/files/randomized-policies-entropy/entropy-evidence.png"><img src="/files/randomized-policies-entropy/entropy-evidence.png" alt="模拟市场里，固定温度和降温的夏普比率分别为 3.039 和 3.243。美股无成本回测中，五档正温度的夏普比率保留三位小数均为 0.531。" loading="lazy"></a>
+  <figcaption>图 3　按 Wang 与 Zhou 图 5 报告的夏普比率及 Huang、Jia 与 Zhou 修订稿表 13 绘制。左图比较两种训练安排，右图比较基准温度的五个倍数。两幅图的纵轴刻度不同。</figcaption>
+</figure>
 
 回到开头：如果今天已知道最佳仓位，给别的仓位留概率，会付出可算的原目标损失。如果今天还在估计哪种仓位好，保留概率能让明天的判断多一些观测。要在一篇论文里分清这两种作用，可以看它最后**用什么给策略打分**：目标里含熵的值衡量正则化问题解得怎样，删掉熵后的损失衡量执行探索的代价，样本外比较则衡量训练与交易合起来在那段行情里的表现。

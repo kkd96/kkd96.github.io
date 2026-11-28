@@ -43,6 +43,17 @@
   }
 }
 
+.blog-layout #main > .page,
+.blog-layout #main > .archive {
+  float: none;
+  width: 100%;
+  max-width: 52rem;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 0;
+  padding-right: 0;
+}
+
 .page__lead {
   font-family: $global-font-family;
   font-size: $type-size-4;
