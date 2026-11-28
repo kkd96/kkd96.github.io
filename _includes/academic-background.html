@@ -1,20 +1,34 @@
-<h2 id="academic-appointments">Academic Appointments</h2>
-{% for appointment in site.data.cv.work %}
-<p>
-  <strong>{{ appointment.position }}</strong>, {{ appointment.department }}, {{ appointment.company }}, {{ appointment.location }}<br>
-  {{ appointment.startDate | append: '-01' | date: '%B %Y' }}–{% if appointment.endDate %}{{ appointment.endDate | append: '-01' | date: '%B %Y' }}{% else %}present{% endif %}.{% if appointment.mentor %} My postdoctoral mentor is <a href="{{ appointment.mentor.url }}">{{ appointment.mentor.name }}</a>.{% endif %}
-</p>
-{% endfor %}
+<section class="cv-history" id="academic-appointments" aria-labelledby="work-experience">
+  <h2 id="work-experience">Work Experience</h2>
+  <ul class="cv-history__list">
+    {% for appointment in site.data.cv.work %}
+      <li class="cv-history__row">
+        <span class="cv-history__dates"><time datetime="{{ appointment.startDate }}">{{ appointment.startDate | append: '-01' | date: '%b %Y' }}</time>–<wbr>{% if appointment.endDate %}<time datetime="{{ appointment.endDate }}">{{ appointment.endDate | append: '-01' | date: '%b %Y' }}</time>{% else %}present{% endif %}</span>
+        <div class="cv-history__details">
+          <strong>{{ appointment.position }}</strong>, {{ appointment.department }}<br>
+          {{ appointment.company }}, {{ appointment.location }}
+          {% if appointment.mentor %}
+            <div class="cv-history__advisor">Postdoctoral mentor: <a href="{{ appointment.mentor.url }}">{{ appointment.mentor.name }}</a></div>
+          {% endif %}
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+</section>
 
-<h2 id="education">Education</h2>
-<ul>
-  {% for degree in site.data.cv.education %}
-  <li>
-    <strong>{{ degree.studyType }} in {{ degree.area }}</strong>, {{ degree.institution }}, {{ degree.startDate }}–{{ degree.endDate }}.
-    {% if degree.advisors.size > 0 %}
-      I was {% if degree.advisors.size > 1 %}jointly {% endif %}advised by {% for advisor in degree.advisors %}{% unless forloop.first %} and {% endunless %}<a href="{{ advisor.url }}">{{ advisor.name }}</a>{% endfor %}.
-    {% endif %}
-    {% if degree.thesisDefenseUrl %}<a href="{{ degree.thesisDefenseUrl }}">Thesis defense announcement (in Chinese)</a>{% endif %}
-  </li>
-  {% endfor %}
-</ul>
+<section class="cv-history" aria-labelledby="education">
+  <h2 id="education">Education</h2>
+  <ul class="cv-history__list">
+    {% for degree in site.data.cv.education %}
+      <li class="cv-history__row">
+        <span class="cv-history__dates"><time datetime="{{ degree.startDate }}">{{ degree.startDate }}</time>–<time datetime="{{ degree.endDate }}">{{ degree.endDate }}</time></span>
+        <div class="cv-history__details">
+          <strong>{{ degree.studyType }} in {{ degree.area }}</strong>, {{ degree.institution }}
+          {% if degree.advisors.size > 0 %}
+            <div class="cv-history__advisor">{% if degree.advisors.size == 1 %}Advisor{% else %}Co-advisors{% endif %}: {% for advisor in degree.advisors %}{% unless forloop.first %} and {% endunless %}<a href="{{ advisor.url }}">{{ advisor.name }}</a>{% endfor %}</div>
+          {% endif %}
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+</section>
