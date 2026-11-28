@@ -1,18 +1,33 @@
 ---
-layout: archive
+layout: default
 title: "Blog"
 permalink: /blog/
 author_profile: false
 ---
 
-{% for post in site.categories.blog %}
-  <article class="archive__item"{% if post.lang %} lang="{{ post.lang | escape }}"{% endif %}>
-    <h2 class="archive__item-title">
-      <a href="{{ post.url | relative_url }}" rel="bookmark">{{ post.title | escape }}</a>
-    </h2>
-    <p class="page__meta"><time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%Y-%m-%d" }}</time></p>
-    {% if post.excerpt %}
-      <p class="archive__item-excerpt">{{ post.excerpt | markdownify | strip_html | strip | escape }}</p>
-    {% endif %}
-  </article>
-{% endfor %}
+<main id="main" class="blog-index" lang="zh-CN">
+  <header class="blog-index__hero">
+    <img class="blog-index__cover" src="{{ '/images/blog-research-cover.webp' | relative_url }}" width="2172" height="724" alt="" fetchpriority="high">
+    <div class="blog-index__intro">
+      <h1>研究笔记</h1>
+      <p>连续时间强化学习与随机控制</p>
+    </div>
+  </header>
+
+  <section class="blog-index__posts" aria-label="文章列表">
+    {% for post in site.categories.blog %}
+      <article class="blog-entry"{% if post.lang %} lang="{{ post.lang | escape }}"{% endif %}>
+        <div class="blog-entry__meta">
+          <time datetime="{{ post.date | date_to_xmlschema }}"><i class="fas fa-calendar-alt" aria-hidden="true"></i> {{ post.date | date: "%Y-%m-%d" }}</time>
+          {% if post.reading_pdf %}
+            <a class="blog-entry__pdf" href="{{ post.reading_pdf | relative_url }}" aria-label="{{ post.title | escape }}（PDF 全文）"><i class="fas fa-file-pdf" aria-hidden="true"></i> PDF 全文</a>
+          {% endif %}
+        </div>
+        <h2><a class="blog-entry__link" href="{{ post.url | relative_url }}" rel="bookmark">{{ post.title | escape }}</a></h2>
+        {% if post.excerpt %}
+          <p class="blog-entry__excerpt">{{ post.excerpt | markdownify | strip_html | strip | escape }}</p>
+        {% endif %}
+      </article>
+    {% endfor %}
+  </section>
+</main>

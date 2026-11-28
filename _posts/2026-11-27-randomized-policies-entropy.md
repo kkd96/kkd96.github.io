@@ -4,6 +4,7 @@ date: 2026-11-27
 lang: zh-CN
 permalink: /blog/randomized-policies-entropy/
 categories: [blog]
+reading_pdf: /files/randomized-policies-entropy/reading-notes.pdf
 excerpt: "从短时矩和鞅问题推导探索动力学，用两个可手算的例子分清同分布、同最优值和零温极限，再看熵在投资模拟与美股回测里究竟改变了什么。"
 author_profile: true
 read_time: false
@@ -209,10 +210,10 @@ Z_\lambda&=\int_A e^{H(a)/\lambda}\,m(da),&
 
 还有一种做法把相对熵放进**训练时的策略更新**。Szpruch、Treetanthiploet 与 Zhang（2024 SICON）在同一个线性二次学习问题里比较了两种选择。一种在运行成本中惩罚策略偏离固定参考分布，另一种每回合把**上一轮策略**当作参考，限制这一次更新走多远。因此，读到一句“算法用了 KL”时，先找它的参照分布，再看该项是否进入最终评价策略的目标，就能读出它在做什么。[Szpruch、Treetanthiploet 与 Zhang，*SIAM Journal on Control and Optimization*，算法 1、2](https://doi.org/10.1137/22M1515744)
 
-### 董玉超的停时和切换问题里，KL 在比较什么？
+### 随机停时和最优切换中的 KL 在比较什么？
 {: #dong-stopping-switching}
 
-**最优停时。** 董玉超（Yuchao Dong，2024 SICON）研究美式期权的随机行权。只要尚未行权，投资者就可以选一个停止强度 <span markdown="0">\(a\ge 0\)</span>。在很短的时间 <span markdown="0">\(h\)</span> 内，停止概率约为 <span markdown="0">\(ah\)</span>。对“停止、继续”这两个结果的香农熵作展开，可得
+**最优停时。** Dong（2024 SICON）研究美式期权的随机行权。只要尚未行权，投资者就可以选一个停止强度 <span markdown="0">\(a\ge 0\)</span>。在很短的时间 <span markdown="0">\(h\)</span> 内，停止概率约为 <span markdown="0">\(ah\)</span>。对“停止、继续”这两个结果的香农熵作展开，可得
 
 <div class="study-equation">
 \[
@@ -233,7 +234,7 @@ Z_\lambda&=\int_A e^{H(a)/\lambda}\,m(da),&
 
 这里 <span markdown="0">\(\operatorname{Bern}(p)\)</span> 表示成功概率为 <span markdown="0">\(p\)</span> 的伯努利分布，约定 <span markdown="0">\(0\log 0=0\)</span>。读原文式 (2.1) 时，值得留意存续权重：只有尚未行权才获得 <span markdown="0">\(\lambda R(a)\)</span>，而何时行权取决于策略。因此，把 <span markdown="0">\(R(a)=1-d(a\Vert1)\)</span> 代回总目标后，那个 1 的累计贡献也随策略而变。[Dong，*SIAM Journal on Control and Optimization*，§§2.1–2.2](https://doi.org/10.1137/22M1516725)
 
-**最优切换。** 董玉超（2026 arXiv 预印本）允许反复切换模式，同时选择**何时跳、跳向哪里**。在当前模式 <span markdown="0">\(i\)</span>，<span markdown="0">\(q_{ij}\)</span> 是跳向模式 <span markdown="0">\(j\)</span> 的强度，参考链给每条可行的边单位强度。作者将每一条边的 <span markdown="0">\(d(q_{ij}\Vert1)\)</span> 相加，沿受控过程累计并取期望。在论文规定的观察期限内（离开区域与独立指数时钟到期，两者取早），这个量恰是受控路径律相对于参考路径律的 KL 散度。原来的成本中加上的是 <span markdown="0">\(\lambda D_{\mathrm{KL}}(\mathbb P^q\Vert\mathbb P^0)\)</span>。[Dong，*Randomized Optimal Switching Problem and Related Mirror Descent Flow*，§2.2](https://arxiv.org/html/2606.12875v1#S2.SS2)
+**最优切换。** Dong（2026 arXiv 预印本）允许反复切换模式，同时选择**何时跳、跳向哪里**。在当前模式 <span markdown="0">\(i\)</span>，<span markdown="0">\(q_{ij}\)</span> 是跳向模式 <span markdown="0">\(j\)</span> 的强度，参考链给每条可行的边单位强度。作者将每一条边的 <span markdown="0">\(d(q_{ij}\Vert1)\)</span> 相加，沿受控过程累计并取期望。在论文规定的观察期限内（离开区域与独立指数时钟到期，两者取早），这个量恰是受控路径律相对于参考路径律的 KL 散度。原来的成本中加上的是 <span markdown="0">\(\lambda D_{\mathrm{KL}}(\mathbb P^q\Vert\mathbb P^0)\)</span>。[Dong，*Randomized Optimal Switching Problem and Related Mirror Descent Flow*，§2.2](https://arxiv.org/html/2606.12875v1#S2.SS2)
 
 可以用前面的香农熵恒等式拆开这个惩罚。若有 <span markdown="0">\(K\)</span> 个可选目的地，记总跳率 <span markdown="0">\(s=\sum_{j\ne i}q_{ij}>0\)</span>，给定发生跳转后的目的地概率 <span markdown="0">\(p_j=q_{ij}/s\)</span>。直接展开对数得到
 
