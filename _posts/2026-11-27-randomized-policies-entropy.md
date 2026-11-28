@@ -5,6 +5,7 @@ lang: zh-CN
 permalink: /blog/randomized-policies-entropy/
 categories: [blog]
 reading_pdf: /files/randomized-policies-entropy/reading-notes.pdf
+animation_anchor: mv-temperature
 excerpt: "从短时矩和鞅问题推导探索动力学，用两个可手算的例子分清同分布、同最优值和零温极限，再看熵在投资模拟与美股回测里究竟改变了什么。"
 author_profile: true
 read_time: false
@@ -18,7 +19,7 @@ Wang 与 Zhou（2020 MF）在连续时间均值–方差投资问题中算出了
 
 上一篇讨论了 Carmona 与 Laurière（2026 SIAM Review）提出的问题：**给定**一枚依状态而变的“硬币”，每隔一小段时间抛一次，会生成什么轨迹？这一篇再问，如果连硬币的正反面概率也交给控制者选择，哪条规则会胜出？答案取决于动作怎样进入状态方程，也取决于评分时是否给探索本身加分。[Carmona 与 Laurière 原文](https://doi.org/10.1137/25M1782856) · [上一篇《每一步都抽一个动作，能走出连续时间的松弛轨迹吗？》](/blog/mixed-policies-relaxed-controls/)
 
-[下载全文 PDF（含公式和三幅图）](/files/randomized-policies-entropy/reading-notes.pdf)
+[观看均值–方差投资动画](#mv-temperature) · [下载全文 PDF（含动画关键帧）](/files/randomized-policies-entropy/reading-notes.pdf)
 
 [短时矩](#moments) · [边际分布与投影定理](#mimicking) · [鞅问题与网格执行](#martingale) · [等价性的层次](#equivalence) · [熵怎样进入目标](#entropy) · [香农熵与 KL](#shannon-kl) · [停时与切换](#dong-stopping-switching) · [数值与实证](#evidence)
 
@@ -256,6 +257,71 @@ Z_\lambda&=\int_A e^{H(a)/\lambda}\,m(da),&
 {: #evidence}
 
 **知道真模型时，可以精确计算试错的代价。** Wang 与 Zhou 的单风险资产、有限期限均值–方差模型允许把股票投资额取为实数。固定正温度时，高斯策略的均值等于经典最优反馈在同一时刻、状态给出的投资额，实际抽出的投资额有额外方差。按**去掉熵的原二次损失**评价最优探索策略，和经典最优策略相比，期初的期望损失恰好多出 <span markdown="0">\(\lambda T/2\)</span>。定理 3.3 进一步给出零温度极限：每个时刻和状态下，高斯策略弱收敛至经典投资额的单点分布，正则化值也收敛到经典值。这里同时出现了同一个反馈中心、不同的正温表现，以及相同的极限值。[Wang 与 Zhou，定理 3.1–3.4](https://doi.org/10.1111/mafi.12281)
+
+### 同一个财富目标，三种探索温度
+{: #mv-temperature}
+
+假设今天的贴现财富是 1，希望一年后的**平均贴现财富**达到 1.05。把探索温度从 <span markdown="0">\(0.01\)</span> 调高到 <span markdown="0">\(0.04\)</span>，投资者是想在股票里多放一些钱，还是愿意在同一个中心附近尝试更分散的仓位？先看动画里的仓位横轴，再看财富随时间展开。
+
+<figure>
+  <video controls playsinline preload="metadata" width="1280" height="720" style="display:block;width:100%;height:auto;border-radius:6px" poster="/files/randomized-policies-entropy/mv-temperature-poster.jpg" aria-label="比较三档探索温度下，同一状态的风险资产持仓分布、共享噪声的贴现财富样本轨迹和理论终端方差">
+    <source src="/files/randomized-policies-entropy/mv-temperature.mp4" type="video/mp4">
+    <a href="/files/randomized-policies-entropy/mv-temperature.mp4">打开均值–方差投资动画</a>
+  </video>
+  <figcaption>中文无声动画。第一幕固定当前财富，第二幕让每个策略沿自己的财富状态调整仓位，最后对照三组终端财富的理论均值与方差。参数为本文的教学设定。</figcaption>
+</figure>
+
+[下载动画 MP4](/files/randomized-policies-entropy/mv-temperature.mp4) · [下载数值模型与 Manim 源码](/files/randomized-policies-entropy/mv-temperature-source.zip)
+
+**先固定状态，看买多少。** 模型含一只股票和一个无风险账户。取期限 <span markdown="0">\(T=1\)</span> 年、初始贴现财富 <span markdown="0">\(x_0=1\)</span>、目标 <span markdown="0">\(z=1.05\)</span>，股票的年化漂移和波动率分别为 <span markdown="0">\(\mu=0.12\)</span> 和 <span markdown="0">\(\sigma=0.20\)</span>，无风险利率 <span markdown="0">\(r=0.02\)</span>，因此 <span markdown="0">\(\rho=(\mu-r)/\sigma=0.5\)</span>。为满足终端均值约束，引入 <span markdown="0">\(w=z+(z-x_0)/(e^{\rho^2T}-1)\approx1.2260\)</span>。选定目标后，三组温度共用这个 <span markdown="0">\(w\)</span>。给定时刻 <span markdown="0">\(t\)</span> 和贴现财富 <span markdown="0">\(x\)</span>，论文式 (26) 给出的最优风险资产持仓**金额** <span markdown="0">\(U\)</span> 满足
+
+<div class="study-equation">
+\[
+\begin{aligned}
+m(x)&=\frac{\rho}{\sigma}(w-x),&
+s_\lambda^2(t)&=\frac{\lambda}{2\sigma^2}e^{\rho^2(T-t)},\\
+U\mid (t,x)&\sim\mathcal N\!\left(m(x),s_\lambda^2(t)\right)
+\qquad(\lambda>0).
+\end{aligned}
+\]
+</div>
+
+期初三组的持仓中心都是 **0.5651 个贴现货币单位**。零温策略把全部概率放在这一点。其余两组的标准差分别为 **0.4006** 和 **0.8013**。温度提高四倍，标准差恰好翻一倍。正态分布延伸到零以下，是因为原模型允许做空。即使温度固定，随着到期日临近，式中的时间因子也会减小。
+
+**再放开状态，看财富怎么走。** 将持仓的均值和二阶矩代入松弛状态方程，得到原文式 (27) 的一维表示：
+
+<div class="study-equation">
+\[
+dX_t^\lambda
+=\rho^2(w-X_t^\lambda)\,dt
++\sqrt{\rho^2(w-X_t^\lambda)^2+
+       \frac{\lambda}{2}e^{\rho^2(T-t)}}\,dB_t .
+\]
+</div>
+
+动画把一年分成 252 个等长步，用 Euler–Maruyama 方法近似这条**连续时间**方程，路径随机种子固定为 42。三条线共用同一组布朗增量，以便看到扩散系数改变后，同一次冲击怎样传到财富上。这是为比较而选的噪声耦合。每条线表示一条松弛财富样本路径，不能把它读成在同一条真实股价记录上逐笔成交的账户流水。一旦三条线分开，同一时刻的 <span markdown="0">\(X_t^\lambda\)</span> 不同，各自反馈的持仓中心 <span markdown="0">\(m(X_t^\lambda)\)</span> 也会不同。
+
+**最后看许多次投资的结果。** 在相同的均值约束下，三档温度的理论终端均值都是 <span markdown="0">\(z=1.05\)</span>。由财富方程的矩方程可得
+
+<div class="study-equation">
+\[
+\operatorname{Var}(X_T^\lambda)
+=\frac{(z-x_0)^2}{e^{\rho^2T}-1}+\frac{\lambda T}{2}.
+\]
+</div>
+
+| 探索温度 | 期初持仓标准差 | 理论终端财富方差 | 比零温多出的方差 |
+|---:|---:|---:|---:|
+| 0 | 0 | 0.008802 | 0 |
+| 0.01 | 0.4006 | 0.013802 | 0.005 |
+| 0.04 | 0.8013 | 0.028802 | 0.020 |
+
+零温时仓位已确定，股票本身仍有风险，所以第一行的终端财富方差仍然为正。温度升高后，某一条样本路径可能比低温路径更接近目标。模型给出的是**总体方差的增量**。因为三组具有相同的终端均值，这个增量也正是去掉熵后、按原均值–方差目标评价的探索代价。[Wang 与 Zhou，定理 3.1、3.4 及式 (26)–(27)、(33)](https://doi.org/10.1111/mafi.12281)
+
+若想核对模拟，把下载的源码解压后运行 `python mv_temperature_model.py`。在独立于展示路径的 10 万组模拟中，三组样本均值依次为 1.0496、1.0496、1.0494，样本方差约为 0.0090、0.0141、0.0293。表格列的是连续时间理论值，模拟同时含有限样本波动与网格误差。
+
+### 训练中改变温度，有哪些模拟和回测证据？
+{: #temperature-evidence}
 
 **不知道参数时，可以在同一算法里改变温度。** 同文 §5 的图 5 使用平稳模拟市场，股票漂移为 <span markdown="0">\(-30\%\)</span>，波动率为 10%。一组训练始终用 <span markdown="0">\(\lambda=2\)</span>，另一组也从 2 起步，随后按训练回合降温。用最后 2,000 个终端财富样本计算，夏普比率由 **3.039 升至 3.243**。两组都保留了探索，图中检验的是在这个场景里怎样安排探索。这里的“后来”指训练回合逐渐增加，和一笔投资在期限 <span markdown="0">\(T\)</span> 内逐渐临近到期是两只不同的钟。[Wang 与 Zhou，§5.3 图 5](https://doi.org/10.1111/mafi.12281)
 
