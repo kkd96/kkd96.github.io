@@ -1,0 +1,30 @@
+<section id="warehouse-training-replay" markdown="0" class="warehouse-replay" aria-label="逐回合查看训练记录" data-history="{{ '/files/warehouse-q-learning/training-history.json' | relative_url }}">
+  <div class="warehouse-replay__picker">
+    <label for="warehouse-round">训练回合 <output for="warehouse-round" data-selected>1 / 240</output></label>
+    <input id="warehouse-round" type="range" min="1" max="240" step="1" value="1" disabled data-round>
+    <div class="warehouse-replay__jumps" aria-label="跳至指定回合">
+      <button type="button" data-jump="1" disabled>第 1 回合</button>
+      <button type="button" data-jump="5" disabled>第 5 回合</button>
+      <button type="button" data-jump="20" disabled>第 20 回合</button>
+      <button type="button" data-jump="24" disabled>第 24 回合</button>
+      <button type="button" data-jump="240" disabled>第 240 回合</button>
+    </div>
+  </div>
+  <div class="warehouse-replay__panels" data-panels hidden>
+    <div>
+      <div class="warehouse-replay__grid" data-grid role="img" aria-label="冻结策略的配送路线"></div>
+      <p class="warehouse-replay__legend">箭头沿冻结策略前进。橙底为拥堵格，深灰为货架，双线框表示回到已访问格。</p>
+    </div>
+    <div class="warehouse-replay__values">
+      <p>本回合训练耗时 <strong data-training-cost></strong></p>
+      <p>训练时的探索概率 <strong data-epsilon></strong></p>
+      <p>冻结策略评估 <strong data-evaluation></strong></p>
+      <p>起点动作的 Q 值（保留两位小数）</p>
+      <dl class="warehouse-replay__q" data-q></dl>
+    </div>
+  </div>
+  <span class="warehouse-replay__sr" role="status" data-status></span>
+  <noscript><p>启用 JavaScript 可拖动回合；正文中的动画和路线表也展示了主要训练结果。</p></noscript>
+</section>
+<link rel="stylesheet" href="{{ '/files/warehouse-q-learning/training-replay.css' | relative_url }}">
+<script defer src="{{ '/files/warehouse-q-learning/training-replay.js' | relative_url }}"></script>
