@@ -153,8 +153,14 @@ html[data-theme="dark"] #main.blog-index {
   text-underline-offset: .16em;
 }
 
-.blog-entry__pdf,
-.blog-entry__pdf:visited {
+.blog-entry__resources {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.blog-entry__resource,
+.blog-entry__resource:visited {
   position: relative;
   z-index: 1;
   padding: .25em 0;
@@ -162,10 +168,10 @@ html[data-theme="dark"] #main.blog-index {
   text-decoration: none;
 }
 
-.blog-entry__pdf:hover { text-decoration: underline; }
+.blog-entry__resource:hover { text-decoration: underline; }
 
 .blog-entry__link:focus-visible::after,
-.blog-entry__pdf:focus-visible {
+.blog-entry__resource:focus-visible {
   outline: 2px solid var(--blog-accent);
   outline-offset: 3px;
 }

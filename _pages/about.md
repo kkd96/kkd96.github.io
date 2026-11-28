@@ -9,7 +9,7 @@ redirect_from:
 
 I am Kai Ding (丁凯), a postdoctoral researcher in the Department of Mathematics at Southern University of Science and Technology (SUSTech). I study stochastic control and its applications to mathematical finance.
 
-[Curriculum vitae]({{ '/cv/' | relative_url }})
+[Curriculum vitae]({{ '/cv/' | relative_url }}) · [MathSciNet]({{ site.author.mathscinet }}) · [ResearchGate]({{ site.author.researchgate }})
 
 ## Research Interests
 
