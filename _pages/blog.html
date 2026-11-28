@@ -1,0 +1,18 @@
+---
+layout: archive
+title: "Blog"
+permalink: /blog/
+author_profile: true
+---
+
+{% for post in site.categories.blog %}
+  <article class="archive__item"{% if post.lang %} lang="{{ post.lang | escape }}"{% endif %}>
+    <h2 class="archive__item-title">
+      <a href="{{ post.url | relative_url }}" rel="bookmark">{{ post.title | escape }}</a>
+    </h2>
+    <p class="page__meta"><time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%Y-%m-%d" }}</time></p>
+    {% if post.excerpt %}
+      <p class="archive__item-excerpt">{{ post.excerpt | markdownify | strip_html | strip | escape }}</p>
+    {% endif %}
+  </article>
+{% endfor %}

@@ -399,3 +399,8 @@
   font-size: $type-size-6;
   text-transform: uppercase;
 }
+
+.study-equation {
+  max-width: 100%;
+  overflow-x: auto;
+}

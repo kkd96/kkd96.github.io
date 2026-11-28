@@ -1,0 +1,31 @@
+{
+  "paths_per_run": 10000,
+  "repeats_settings_2_3": 5,
+  "repeats_setting_1": 10,
+  "action_sd": 0.7071067811865476,
+  "initial": "normal",
+  "seed": 1782856,
+  "workers": 6,
+  "quadrature": "direct 10-point Gauss-Hermite",
+  "T": 5.0,
+  "steps": [
+    10,
+    20,
+    40,
+    80,
+    160,
+    320,
+    640,
+    1280
+  ],
+  "controlled_volatility_strengths": [
+    0.01,
+    0.05,
+    0.1,
+    0.2
+  ],
+  "python": "3.10.10",
+  "numpy": "2.2.6",
+  "scipy": "1.15.3",
+  "matplotlib": "3.10.3"
+}
