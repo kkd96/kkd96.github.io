@@ -7,22 +7,19 @@ redirect_from:
   - /about.html
 ---
 
-I am currently a Postdoctoral Researcher at the Department of Mathematics, Southern University of Science and Technology (SUSTech), since December 2025. I received my Ph.D. in Mathematics from Southeast University in 2025, my M.S. in Statistics from Southeast University in 2021, and my B.S. in Statistics from Yangzhou University in 2018.
+I am Kai Ding (丁凯), a postdoctoral researcher in the Department of Mathematics at Southern University of Science and Technology (SUSTech). I study stochastic control and its applications to mathematical finance.
+
+[Curriculum vitae]({{ '/cv/' | relative_url }})
 
 ## Research Interests
 
-My research focuses on stochastic control theory and its applications in mathematical finance, with particular interests in:
+<ul>
+{% for interest in site.data.cv.interests %}
+  <li>{{ interest.name | escape }}</li>
+{% endfor %}
+</ul>
 
-- Linear-quadratic optimal control and stochastic differential games
-- Mean-field stochastic systems and regime-switching diffusions
-- Hawkes (self-exciting) jump-diffusion models
-- Algebraic Riccati equations and their numerical methods
-
-## Education
-
-- **Ph.D. in Mathematics**, Southeast University, 2021–2025
-- **M.S. in Statistics**, Southeast University, 2018–2021
-- **B.S. in Statistics**, Yangzhou University, 2014–2018
+{% include academic-background.html %}
 
 ## Publications
 
@@ -39,6 +36,8 @@ My research focuses on stochastic control theory and its applications in mathema
 
 - Fan Wu; Yang Shen; Xin Zhang; Kai Ding. [Optimal Claim-Dependent Proportional Reinsurance Under a Self-Exciting Claim Model](https://link.springer.com/article/10.1007/s10957-024-02429-y). *Journal of Optimization Theory and Applications*, 201 (2024), 1229--1255.
 
+[All publications and preprints]({{ '/publications/' | relative_url }})
+
 ## Contact
 
-Feel free to reach out via email: dkaiye@163.com.
+Email me at [{{ site.author.email }}](mailto:{{ site.author.email }}) (SUSTech) or [{{ site.data.cv.basics.personalEmail }}](mailto:{{ site.data.cv.basics.personalEmail }}) (personal).

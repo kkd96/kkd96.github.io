@@ -366,6 +366,14 @@ def parse_portfolio(portfolio_dir):
 
 def create_cv_json(md_file, config_file, repo_root, output_file):
     """Create a JSON CV from markdown and other repository data."""
+    if '{% include cv-template.html %}' in Path(md_file).read_text(encoding='utf-8').splitlines():
+        source = Path(repo_root) / '_data' / 'cv.json'
+        destination = Path(output_file)
+        if source.resolve() != destination.resolve():
+            destination.write_bytes(source.read_bytes())
+        print(f"CV data comes from {source}")
+        return
+
     # Parse the markdown CV
     sections = parse_markdown_cv(md_file)
     

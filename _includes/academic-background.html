@@ -1,0 +1,20 @@
+<h2 id="academic-appointments">Academic Appointments</h2>
+{% for appointment in site.data.cv.work %}
+<p>
+  <strong>{{ appointment.position }}</strong>, {{ appointment.department }}, {{ appointment.company }}, {{ appointment.location }}<br>
+  {{ appointment.startDate | append: '-01' | date: '%B %Y' }}–{% if appointment.endDate %}{{ appointment.endDate | append: '-01' | date: '%B %Y' }}{% else %}present{% endif %}.{% if appointment.mentor %} My postdoctoral mentor is <a href="{{ appointment.mentor.url }}">{{ appointment.mentor.name }}</a>.{% endif %}
+</p>
+{% endfor %}
+
+<h2 id="education">Education</h2>
+<ul>
+  {% for degree in site.data.cv.education %}
+  <li>
+    <strong>{{ degree.studyType }} in {{ degree.area }}</strong>, {{ degree.institution }}, {{ degree.startDate }}–{{ degree.endDate }}.
+    {% if degree.advisors.size > 0 %}
+      I was {% if degree.advisors.size > 1 %}jointly {% endif %}advised by {% for advisor in degree.advisors %}{% unless forloop.first %} and {% endunless %}<a href="{{ advisor.url }}">{{ advisor.name }}</a>{% endfor %}.
+    {% endif %}
+    {% if degree.thesisDefenseUrl %}<a href="{{ degree.thesisDefenseUrl }}">Thesis defense announcement (in Chinese)</a>{% endif %}
+  </li>
+  {% endfor %}
+</ul>

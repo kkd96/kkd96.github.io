@@ -30,7 +30,7 @@ author:
   location         : "Shenzhen, China"
   employer         : "Southern University of Science and Technology"
   uri              : # URL
-  email            : "dkaiye@163.com" 
+  email            : "dingk@sustech.edu.cn"
 
   # Academic websites
   academia         : # URL
@@ -38,11 +38,12 @@ author:
   googlescholar    : "https://scholar.google.com/citations?user=pvpclckAAAAJ&hl=en"
   inspire-hep      : # URL
   impactstory      : # URL
-  orcid            : "https://orcid.org/my-orcid?orcid=0009-0008-7732-4595"
+  mathscinet       : "https://mathscinet.ams.org/mathscinet/MRAuthorID/1620165"
+  orcid            : "https://orcid.org/0009-0008-7732-4595"
   semantic         : # URL
   ssrn             : # URL
   pubmed           : # URL
-  researchgate     : # URL
+  researchgate     : "https://www.researchgate.net/profile/Kai-Ding-13"
   scopus           : # URL
   zotero           : # URL
 
