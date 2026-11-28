@@ -16,9 +16,16 @@ author_profile: false
 
   <section class="blog-index__posts" aria-label="文章列表">
     {% for post in site.categories.blog %}
+      {% assign word_count = site.data.blog_reading_words[post.slug] %}
       <article class="blog-entry"{% if post.lang %} lang="{{ post.lang | escape }}"{% endif %}>
         <div class="blog-entry__meta">
-          <time datetime="{{ post.date | date_to_xmlschema }}"><i class="fas fa-calendar-alt" aria-hidden="true"></i> {{ post.date | date: "%Y-%m-%d" }}</time>
+          <div class="blog-entry__details">
+            <time datetime="{{ post.date | date_to_xmlschema }}"><i class="fas fa-calendar-alt" aria-hidden="true"></i> {{ post.date | date: "%Y-%m-%d" }}</time>
+            {% if word_count and word_count > 0 %}
+              <span><i class="fas fa-pen-nib" aria-hidden="true"></i> {{ word_count }} 字</span>
+              <span title="按每分钟 250 字估算"><i class="far fa-clock" aria-hidden="true"></i> 约 {{ word_count | plus: 249 | divided_by: 250 }} 分钟</span>
+            {% endif %}
+          </div>
           {% if post.reading_pdf %}
             <a class="blog-entry__pdf" href="{{ post.reading_pdf | relative_url }}" aria-label="{{ post.title | escape }}（PDF 全文）"><i class="fas fa-file-pdf" aria-hidden="true"></i> PDF 全文</a>
           {% endif %}
