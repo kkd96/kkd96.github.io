@@ -1,0 +1,42 @@
+<link rel="stylesheet" href="{{ '/files/mean-field-reinforcement-learning/splitting.css' | relative_url }}">
+<figure class="mf-splitting" id="mean-field-splitting" aria-labelledby="mean-field-splitting-title">
+  <figcaption id="mean-field-splitting-title">从 6 号格出发，一步后人群在哪里？</figcaption>
+  <p>每人以概率 <i>p</i> 移动，移动时向左、向右各占一半。比较两种抽法：每个人独立抽一次，或全体共用一次抽样。</p>
+  <div class="mf-splitting__controls" hidden>
+    <div>
+      <label for="mf-move-probability">移动概率 <i>p</i> <span data-mf-probability aria-hidden="true">50%</span></label>
+      <input id="mf-move-probability" type="range" min="0" max="100" step="5" value="50" aria-valuetext="50%">
+    </div>
+    <div>
+      <label for="mf-shared-outcome">选一次共同抽样的结果</label>
+      <select id="mf-shared-outcome">
+        <option value="0">全体向左</option>
+        <option value="1" selected>全体留在原地</option>
+        <option value="2">全体向右</option>
+      </select>
+    </div>
+  </div>
+  <table>
+    <caption class="mf-splitting__sr">一步后各格的人口占比</caption>
+    <thead><tr><th scope="col">人口占比</th><th scope="col">5 号格</th><th scope="col">6 号格</th><th scope="col">7 号格</th></tr></thead>
+    <tbody>
+      <tr data-mf-law="independent"><th scope="row">独立抽样<br><small>大群体极限</small></th>
+        <td><span>25%</span><progress value="25" max="100" aria-hidden="true"></progress></td>
+        <td><span>50%</span><progress value="50" max="100" aria-hidden="true"></progress></td>
+        <td><span>25%</span><progress value="25" max="100" aria-hidden="true"></progress></td>
+      </tr>
+      <tr data-mf-law="conditional"><th scope="row">共同抽样<br><small>这一次</small></th>
+        <td><span>0%</span><progress value="0" max="100" aria-hidden="true"></progress></td>
+        <td><span>100%</span><progress value="100" max="100" aria-hidden="true"></progress></td>
+        <td><span>0%</span><progress value="0" max="100" aria-hidden="true"></progress></td>
+      </tr>
+      <tr data-mf-law="pooled"><th scope="row">共同抽样<br><small>按概率取期望</small></th>
+        <td><span>25%</span><progress value="25" max="100" aria-hidden="true"></progress></td>
+        <td><span>50%</span><progress value="50" max="100" aria-hidden="true"></progress></td>
+        <td><span>25%</span><progress value="25" max="100" aria-hidden="true"></progress></td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="mf-splitting__summary" aria-live="polite" aria-atomic="true">移动概率为 50% 时，全体留在 6 号格的机会是 50%。一旦抽中这个结果，这一轮就有 100% 的人在 6 号格。</p>
+</figure>
+<script defer src="{{ '/files/mean-field-reinforcement-learning/splitting.js' | relative_url }}"></script>

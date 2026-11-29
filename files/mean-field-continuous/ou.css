@@ -1,0 +1,47 @@
+.mf-ou {
+  --ou-ink: #183c4b;
+  --ou-muted: #485f65;
+  --ou-mean: #076e77;
+  --ou-band: #a6ded8;
+  --ou-average: #ac491c;
+  --ou-grid: #d9e5e3;
+  --ou-surface: #fff;
+  display: block;
+  margin: 1.4rem 0;
+  padding: clamp(.7rem, 2.5vw, 1.3rem);
+  border: 1px solid var(--ou-grid);
+  border-radius: .55rem;
+  background: var(--ou-surface);
+  color: var(--ou-ink);
+  font-variant-numeric: tabular-nums;
+}
+html[data-theme="dark"] .mf-ou {
+  --ou-ink: #e5efee;
+  --ou-muted: #b3c6c8;
+  --ou-mean: #88e3df;
+  --ou-band: #285451;
+  --ou-average: #ffa473;
+  --ou-grid: #435957;
+  --ou-surface: #202d30;
+}
+.mf-ou figcaption { margin: 0 0 .85rem; font: inherit; font-weight: 700; color: inherit; text-align: left; }
+.mf-ou__controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem 1.25rem; }
+.mf-ou [hidden] { display: none; }
+.mf-ou label { display: block; font: inherit; font-size: .87em; font-weight: 600; line-height: 1.6; }
+.mf-ou output { margin-left: .4em; color: var(--ou-mean); }
+.mf-ou input[type="range"] { display: block; width: 100%; height: 1.75rem; margin: 0; padding: 0; accent-color: var(--ou-mean); box-shadow: none; }
+.mf-ou :focus-visible { outline: 2px solid var(--ou-mean); outline-offset: 2px; }
+.mf-ou .mf-ou__key { display: flex; flex-wrap: wrap; gap: .2em 1.05em; padding: 0; margin: .8rem 0 .1rem; list-style: none; color: var(--ou-muted); font-size: .79em; }
+.mf-ou .mf-ou__key li { display: inline-flex; align-items: center; gap: .35em; margin: 0; }
+.mf-ou__key i { display: inline-block; width: 1.6em; }
+.mf-ou__mean { border-top: 3px solid var(--ou-mean); }
+.mf-ou__average { border-top: 2px dashed var(--ou-average); }
+.mf-ou__band { height: .7em; background: var(--ou-band); border: 1px solid var(--ou-mean); }
+.mf-ou__plot { width: 100%; }
+.mf-ou__plot img, .mf-ou__plot canvas { display: block; width: 100%; max-width: 100%; height: auto; margin: 0; }
+.mf-ou__plot canvas { height: clamp(220px, 38vw, 300px); }
+.mf-ou p { margin: .55rem 0 0; font-size: .85em; line-height: 1.6; }
+.mf-ou .mf-ou__summary { color: var(--ou-mean); font-weight: 600; }
+@media (max-width: 36rem) {
+  .mf-ou__controls { grid-template-columns: 1fr; }
+}

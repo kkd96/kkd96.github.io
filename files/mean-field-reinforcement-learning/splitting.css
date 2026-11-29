@@ -1,0 +1,41 @@
+.mf-splitting {
+  display: block;
+  --mf-line: #bacbc9;
+  --mf-track: #e3ebe8;
+  --mf-prob: #176a66;
+  --mf-realized: #a95324;
+  margin: 1.4rem 0;
+  padding: clamp(.65rem, 2.5vw, 1.25rem);
+  border: 1px solid var(--mf-line);
+  border-radius: .5rem;
+  font-variant-numeric: tabular-nums;
+}
+html[data-theme="dark"] .mf-splitting {
+  --mf-line: #667b77;
+  --mf-track: #374541;
+  --mf-prob: #83d4c6;
+  --mf-realized: #ffb882;
+}
+.mf-splitting figcaption { margin: 0 0 .4rem; font: inherit; font-weight: 700; color: inherit; text-align: left; }
+.mf-splitting p, .mf-splitting__controls { margin: 0 0 .85rem; font-size: .85rem; }
+.mf-splitting__controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem 1.2rem; }
+.mf-splitting__controls[hidden] { display: none; }
+.mf-splitting label { display: block; margin: 0 0 .2rem; font: inherit; font-weight: 600; }
+.mf-splitting input[type="range"], .mf-splitting select { box-sizing: border-box; width: 100%; margin: 0; font: inherit; }
+.mf-splitting input[type="range"] { height: 1.9rem; padding: 0; accent-color: var(--mf-prob); box-shadow: none; }
+.mf-splitting select { height: 1.9rem; padding: .12rem .4rem; border: 1px solid var(--mf-line); border-radius: .2rem; }
+.mf-splitting :focus-visible { outline: 2px solid var(--mf-prob); outline-offset: 2px; }
+.mf-splitting table { display: table; width: 100%; margin: .6rem 0; table-layout: fixed; border-collapse: collapse; font-size: .8rem; }
+.mf-splitting th, .mf-splitting td { padding: .4rem .25rem; border: 0; border-bottom: 1px solid var(--mf-line); text-align: center; vertical-align: middle; }
+.mf-splitting th:first-child { width: 36%; text-align: left; }
+.mf-splitting small { font: inherit; font-weight: 400; }
+.mf-splitting progress { display: block; width: 100%; height: .3rem; margin: .18rem 0 0; border: 0; border-radius: .15rem; overflow: hidden; appearance: none; background: var(--mf-track); color: var(--mf-prob); }
+.mf-splitting progress::-webkit-progress-bar { background: var(--mf-track); }
+.mf-splitting progress::-webkit-progress-value { background: var(--mf-prob); }
+.mf-splitting progress::-moz-progress-bar { background: var(--mf-prob); }
+.mf-splitting [data-mf-law="conditional"] { --mf-prob: var(--mf-realized); }
+.mf-splitting .mf-splitting__summary { margin: .6rem 0 0; }
+.mf-splitting__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 36rem) {
+  .mf-splitting__controls { grid-template-columns: 1fr; }
+}

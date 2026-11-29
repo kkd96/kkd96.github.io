@@ -1,0 +1,26 @@
+<link rel="stylesheet" href="{{ '/files/mean-field-continuous/ou.css' | relative_url }}">
+<figure id="mean-field-continuous" class="mf-ou" aria-labelledby="mf-ou-title">
+  <figcaption id="mf-ou-title">同一次共同冲击下，人群的中心与宽度怎样变化？</figcaption>
+  <div class="mf-ou__controls" hidden>
+    <div>
+      <label for="mf-ou-k">向群体均值回归的速度 <i>k</i> <output for="mf-ou-k">1.0</output></label>
+      <input id="mf-ou-k" type="range" min="0.3" max="2" step="0.1" value="1">
+    </div>
+    <div>
+      <label for="mf-ou-sigma">共同噪声强度 <i>σ</i><sub>0</sub> <output for="mf-ou-sigma">0.6</output></label>
+      <input id="mf-ou-sigma" type="range" min="0" max="1" step="0.1" value="0.6">
+    </div>
+  </div>
+  <ul class="mf-ou__key" aria-label="图例">
+    <li><i class="mf-ou__mean" aria-hidden="true"></i>这条共同噪声路径下的均值</li>
+    <li><i class="mf-ou__band" aria-hidden="true"></i>条件人群分布的中间 95%</li>
+    <li><i class="mf-ou__average" aria-hidden="true"></i>跨共同噪声路径的平均</li>
+  </ul>
+  <div class="mf-ou__plot">
+    <img src="{{ '/files/mean-field-continuous/ou-default.png' | relative_url }}" width="1280" height="600" alt="默认参数下的条件均值由 1 波动至 −0.07，末期人群中间 95% 的状态约在 −0.90 与 0.76 之间。">
+    <canvas hidden role="img" aria-labelledby="mf-ou-title" aria-describedby="mf-ou-summary mf-ou-interpretation"></canvas>
+  </div>
+  <p id="mf-ou-summary" class="mf-ou__summary" aria-live="polite" aria-atomic="true">在 t = 4，条件均值为 −0.07，条件标准差为 0.42，人群中间 95% 的状态范围为 [−0.90, 0.76]。</p>
+  <p id="mf-ou-interpretation">先把共同噪声调到 0，看两条均值线重合；再增大回归速度，观察色带如何收窄。初始状态服从高斯分布，色带表示每个时刻群体中个体的位置范围；条件均值本身由方程给出。每次调节都沿用同一组随机数。</p>
+</figure>
+<script defer src="{{ '/files/mean-field-continuous/ou.js' | relative_url }}"></script>
