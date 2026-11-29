@@ -1,0 +1,32 @@
+.mf-crowd {
+  --crowd-line: #bdcbc9;
+  --crowd-track: #e5eceb;
+  --crowd-fill: #626c79;
+  --crowd-mfc: #176d68;
+  --crowd-mfg: #995024;
+  display: block;
+  margin: 1.5rem 0;
+  padding: clamp(.6rem, 2vw, 1.1rem);
+  border: 1px solid var(--crowd-line);
+  border-radius: .45rem;
+  font-variant-numeric: tabular-nums;
+}
+html[data-theme="dark"] .mf-crowd {
+  --crowd-line: #566968;
+  --crowd-track: #384442;
+  --crowd-fill: #c2cbd1;
+  --crowd-mfc: #83d6c5;
+  --crowd-mfg: #ffb783;
+}
+.mf-crowd figcaption { margin: 0 0 .8rem; font: inherit; font-weight: 700; color: inherit; text-align: left; }
+.mf-crowd table { display: table; width: 100%; table-layout: fixed; margin: 0; border-collapse: collapse; font-size: .85rem; }
+.mf-crowd th, .mf-crowd td { padding: .45rem clamp(.18rem, .6vw, .5rem); border: none; border-bottom: 1px solid var(--crowd-line); text-align: left; vertical-align: middle; }
+.mf-crowd th:first-child { width: 24%; }
+.mf-crowd small { font-size: .85em; font-weight: 400; }
+.mf-crowd__mfc { --crowd-fill: var(--crowd-mfc); }
+.mf-crowd__mfg { --crowd-fill: var(--crowd-mfg); }
+.mf-crowd progress { display: block; width: 100%; height: .4rem; margin-top: .3rem; overflow: hidden; border: none; border-radius: .2rem; appearance: none; color: var(--crowd-fill); background: var(--crowd-track); }
+.mf-crowd progress::-webkit-progress-bar { background: var(--crowd-track); }
+.mf-crowd progress::-webkit-progress-value { background: var(--crowd-fill); }
+.mf-crowd progress::-moz-progress-bar { background: var(--crowd-fill); }
+.mf-crowd p { margin: .65rem 0 0; font-size: .8rem; line-height: 1.5; }

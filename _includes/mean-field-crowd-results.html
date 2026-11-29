@@ -1,0 +1,35 @@
+<link rel="stylesheet" href="{{ '/files/mean-field-reinforcement-learning/crowd-results.css' | relative_url }}">
+<figure id="mean-field-crowd-results" class="mf-crowd" aria-labelledby="mf-crowd-title">
+  <figcaption id="mf-crowd-title">运输实验中，哪一种策略把人送得更近？</figcaption>
+  <table aria-labelledby="mf-crowd-title" aria-describedby="mf-crowd-scale">
+    <thead>
+      <tr>
+        <th scope="col">策略</th>
+        <th scope="col">末期平均<br>距离</th>
+        <th scope="col">折扣累计<br>拥挤成本</th>
+        <th scope="col">折扣累计<br>控制成本</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="mf-crowd__mfc">
+        <th scope="row">MFC<br><small>群体调度</small></th>
+        <td>2.04<progress aria-hidden="true" max="5" value="2.04"></progress></td>
+        <td>150.83<progress aria-hidden="true" max="320" value="150.83"></progress></td>
+        <td>25.70<progress aria-hidden="true" max="30" value="25.70"></progress></td>
+      </tr>
+      <tr class="mf-crowd__mfg">
+        <th scope="row">MFG<br><small>个体均衡</small></th>
+        <td>1.54<progress aria-hidden="true" max="5" value="1.54"></progress></td>
+        <td>167.85<progress aria-hidden="true" max="320" value="167.85"></progress></td>
+        <td>18.81<progress aria-hidden="true" max="30" value="18.81"></progress></td>
+      </tr>
+      <tr>
+        <th scope="row">无控制</th>
+        <td>4.01<progress aria-hidden="true" max="5" value="4.01"></progress></td>
+        <td>300.60<progress aria-hidden="true" max="320" value="300.60"></progress></td>
+        <td>0.00<progress aria-hidden="true" max="30" value="0"></progress></td>
+      </tr>
+    </tbody>
+  </table>
+  <p id="mf-crowd-scale">每列从零起算，满格依次为 5、320、30。MFC 与 MFG 两行分别是所学随机策略在 64 次独立评估中的平均结果。<a href="https://arxiv.org/html/2407.04521v3#S6.SS2">原文第 6.2 节，表 3</a></p>
+</figure>
