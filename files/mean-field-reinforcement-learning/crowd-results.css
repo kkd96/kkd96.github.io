@@ -30,3 +30,20 @@ html[data-theme="dark"] .mf-crowd {
 .mf-crowd progress::-webkit-progress-value { background: var(--crowd-fill); }
 .mf-crowd progress::-moz-progress-bar { background: var(--crowd-fill); }
 .mf-crowd p { margin: .65rem 0 0; font-size: .8rem; line-height: 1.5; }
+
+.crowd-math-block {
+  margin: 1.3rem 0;
+  padding: .25rem clamp(.7rem, 2vw, 1.15rem) .15rem;
+  border-inline-start: .2rem solid #36766d;
+  background: #f0f6f4;
+  color: #203431;
+}
+.crowd-math-block h4 { margin: .55rem 0; font-size: 1em; }
+.crowd-math-block p { margin: .55rem 0 .75rem; }
+.crowd-math-block .study-equation { max-width: 100%; overflow-x: auto; }
+.crowd-math-block [aria-label="证毕"] { white-space: nowrap; }
+html[data-theme="dark"] .crowd-math-block {
+  border-color: #83d6c5;
+  background: #22322f;
+  color: #e0eee7;
+}

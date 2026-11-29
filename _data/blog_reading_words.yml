@@ -3,5 +3,5 @@ mixed-policies-relaxed-controls: 6722
 randomized-policies-entropy: 6862
 warehouse-q-learning: 1973
 mean-field-continuous-time: 1363
-mean-field-q-learning: 3846
+mean-field-q-learning: 6078
 mean-field-reinforcement-learning: 2622

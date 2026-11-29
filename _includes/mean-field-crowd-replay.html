@@ -1,0 +1,41 @@
+<link rel="stylesheet" href="{{ '/files/mean-field-crowd-reproduction/replay.css' | relative_url }}">
+<figure id="mean-field-crowd-replay" class="mf-replay" aria-labelledby="mf-replay-title" data-source="{{ '/files/mean-field-crowd-reproduction/replay.json' | relative_url }}">
+  <figcaption id="mf-replay-title">同一次运输，个体决策与群体调度怎样走？</figcaption>
+  <div class="mf-replay__interactive" hidden>
+    <div class="mf-replay__head">
+      <p class="mf-replay__legend">○ 起点（−2, 0）　× 目标（2, 0）<br>圆点为个体，短尾为近期轨迹，深线为平均路径。蓝灰色阴影越深，附近的人越多。</p>
+      <p class="mf-replay__time">时间 <strong data-time></strong> / 5</p>
+    </div>
+    <div class="mf-replay__maps">
+      <div class="mf-replay__map mf-replay__mfg">
+        <h4><b>MFG</b> 个体决策</h4>
+        <canvas role="img" aria-label="MFG 人群的位置与平均路径，同步数值见下表。"></canvas>
+      </div>
+      <div class="mf-replay__map mf-replay__mfc">
+        <h4><b>MFC</b> 群体调度</h4>
+        <canvas role="img" aria-label="MFC 人群的位置与平均路径，同步数值见下表。"></canvas>
+      </div>
+    </div>
+    <div class="mf-replay__transport">
+      <button type="button" data-play>播放全程</button>
+      <button type="button" data-reset aria-label="回到起点并暂停">回到起点</button>
+      <label for="mf-replay-frame">时间步</label>
+      <input type="range" id="mf-replay-frame" min="0" step="1" value="0" aria-label="动画时间步">
+    </div>
+    <table class="mf-replay__metrics" aria-label="图中这一批人截至当前时刻的指标">
+      <thead><tr><th scope="col">这一批人</th><th scope="col" class="mf-replay__mfg">MFG</th><th scope="col" class="mf-replay__mfc">MFC</th></tr></thead>
+      <tbody>
+        <tr data-metric="distance"><th scope="row">平均目标距离</th><td></td><td></td></tr>
+        <tr data-metric="proximity"><th scope="row">当前邻近度</th><td></td><td></td></tr>
+        <tr data-metric="crowd"><th scope="row">累计拥挤成本</th><td></td><td></td></tr>
+        <tr data-metric="control"><th scope="row">累计控制成本</th><td></td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <video class="mf-replay__video" controls playsinline preload="none" poster="{{ '/files/mean-field-crowd-reproduction/crowd-poster.png' | relative_url }}" aria-label="MFG 与 MFC 避拥实验并排动画，含同步数值，无声">
+    <source src="{{ '/files/mean-field-crowd-reproduction/crowd-replay.mp4' | relative_url }}" type="video/mp4">
+  </video>
+  <p class="mf-replay__note">画面取自本站复现的第 1 次配对评估，每侧 64 人。两图共用坐标、色阶和随机抽样。邻近度取 0 到 1，核宽为 0.8；两项累计成本均已折扣。</p>
+  <p class="mf-replay__downloads"><a download href="{{ '/files/mean-field-crowd-reproduction/crowd-replay.mp4' | relative_url }}">下载并排动画（MP4）</a> · <a download href="{{ '/files/mean-field-crowd-reproduction/replay.json' | relative_url }}">逐帧数据（JSON）</a></p>
+</figure>
+<script defer src="{{ '/files/mean-field-crowd-reproduction/replay.js' | relative_url }}"></script>
