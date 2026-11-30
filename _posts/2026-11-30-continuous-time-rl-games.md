@@ -17,8 +17,6 @@ show_pagination: false
 
 如果玩家 2 执行反馈规则 <span markdown="0">\(u_2=-X\)</span>，轨迹是 <span markdown="0">\(X_t=e^{-t}\)</span>，终点约为 0.368。如果玩家 1 在预测中把对手当前的动作 −1 固定下来，轨迹就是 <span markdown="0">\(X_t=1-t\)</span>，终点是 0。两种预测使用完全相同的起点、初始动作和状态方程。若以终端位置 <span markdown="0">\(g(x)=x\)</span> 计收益，两次估值就相差约 0.368。强化学习用轨迹评价策略，首先要说清它在估计哪一种未来。
 
-2026 年的两篇预印本恰好沿着这条分界线展开。Pengwei Wang、Na Li、Jiacheng Fan、Tielong Shen 和 Zuo Quan Xu 学习跳扩散博弈的闭环 Nash 反馈。Jisheng Liu 考察冻结对手当前动作后，各玩家学到的条件响应如何组成联合分布。后文关于 Liu 的数学结论按 v3 叙述。该文 v1、v2 由复旦大学数学科学学院的 Jisheng Liu 与 Jing Zhang 合署，v3 署名 Jisheng Liu。作者在 v2 已明确采用冻结响应模型。[Wang 等原文](https://arxiv.org/abs/2611.21272v1) · [Liu 与 Zhang，v1](https://arxiv.org/abs/2607.19928v1) · [v2](https://arxiv.org/abs/2607.19928v2) · [Liu，v3](https://arxiv.org/abs/2607.19928v3)
-
 ## 一、控制同时改变漂移、波动和跳幅
 
 在 Wang 等的模型里，共有 <span markdown="0">\(N\)</span> 位玩家，状态 <span markdown="0">\(X_t\in\mathbb R^n\)</span>，玩家 <span markdown="0">\(j\)</span> 的动作为 <span markdown="0">\(u_{j,t}\)</span>。把动作合记为 <span markdown="0">\(u\)</span>，动力学与玩家 <span markdown="0">\(i\)</span> 的瞬时成本可写为
@@ -26,12 +24,12 @@ show_pagination: false
 <div class="study-equation">
 \[
 \begin{aligned}
-dX_t &= b(X_{t-},u_t)\,dt+\sigma(X_{t-},u_t)\,dW_t
-       +\int_{\mathcal E}h(X_{t-},u_t,e)\,\widetilde N(dt,de),\\
-b(x,u)&=Ax+\sum_j B_j u_j,\qquad
-\sigma(x,u)=Cx+\sum_j D_j u_j,\\
-h(x,u,e)&=E(e)x+\sum_j F_j(e)u_j,\\
-c_i(x,u)&=x^\top N_i x+\sum_j u_j^\top R_{ij}u_j .
+dX_t &= b(X_{t-},u_t)\,dt+\sigma(X_{t-},u_t)\,dW_t\\
+     &\quad +\int_{\mathcal E}h(X_{t-},u_t,e)\,\widetilde N(dt,de),\\
+b(x,u) &= Ax+\sum_j B_j u_j,\\
+\sigma(x,u) &= Cx+\sum_j D_j u_j,\\
+h(x,u,e) &= E(e)x+\sum_j F_j(e)u_j,\\
+c_i(x,u) &= x^\top N_i x+\sum_j u_j^\top R_{ij}u_j .
 \end{aligned}
 \]
 </div>
@@ -52,9 +50,10 @@ J_i(x;K^*)\ \leq\ J_i(x;u_i,K_{-i}^*).
 
 <div class="study-equation">
 \[
-\mathcal L^u V_i^K(x)
-=2x^\top P_i b+\sigma^\top P_i\sigma
-  +\int_{\mathcal E} h^\top P_i h\,\lambda(de).
+\begin{aligned}
+\mathcal L^u V_i^K(x) &= 2x^\top P_i b+\sigma^\top P_i\sigma\\
+                       &\quad +\int_{\mathcal E} h^\top P_i h\,\lambda(de).
+\end{aligned}
 \]
 </div>
 
@@ -65,12 +64,12 @@ J_i(x;K^*)\ \leq\ J_i(x;u_i,K_{-i}^*).
 <div class="study-equation">
 \[
 \begin{aligned}
-\sum_j M_{ij}K_j^+&=-S_i,\\
-G_{ij}&=D_i^\top P_iD_j
-             +\int_{\mathcal E}F_i^\top P_iF_j\,\lambda(de),\\
-M_{ii}&=R_{ii}+G_{ii},\qquad M_{ij}=G_{ij}\quad(j\ne i),\\
-S_i&=B_i^\top P_i+D_i^\top P_iC
-             +\int_{\mathcal E}F_i^\top P_iE\,\lambda(de).
+\sum_j M_{ij}K_j^+ &= -S_i,\\
+G_{ij} &= D_i^\top P_iD_j+\int_{\mathcal E}F_i^\top P_iF_j\,\lambda(de),\\
+M_{ii} &= R_{ii}+G_{ii},\\
+M_{ij} &= G_{ij}\quad(j\ne i),\\
+S_i &= B_i^\top P_i+D_i^\top P_iC\\
+    &\quad +\int_{\mathcal E}F_i^\top P_iE\,\lambda(de).
 \end{aligned}
 \]
 </div>
@@ -83,8 +82,10 @@ S_i&=B_i^\top P_i+D_i^\top P_iC
 
 <div class="study-equation">
 \[
-Q_i^K(x,u)=V_i^K(x)+c_i(x,u)+\mathcal L^uV_i^K(x),
-\qquad Q_i^K(x,Kx)=V_i^K(x).
+\begin{aligned}
+Q_i^K(x,u)  &= V_i^K(x)+c_i(x,u)+\mathcal L^uV_i^K(x),\\
+Q_i^K(x,Kx) &= V_i^K(x).
+\end{aligned}
 \]
 </div>
 
@@ -93,9 +94,10 @@ Q_i^K(x,u)=V_i^K(x)+c_i(x,u)+\mathcal L^uV_i^K(x),
 <div class="study-equation">
 \[
 \begin{aligned}
-&V_i^K(X_t)-\mathbb E_t V_i^K(X_{t+h})
- +\mathbb E_t\int_t^{t+h}(Q_{\rm beh}(s)-Q_{\rm tar}(s))\,ds\\
-&\hspace{30mm}=\mathbb E_t\int_t^{t+h}c_i(X_s,\tilde u_s)\,ds .
+V_i^K(X_t)-\mathbb E_t V_i^K(X_{t+h})
+ &= \mathbb E_t\int_t^{t+h}c_i(X_s,\tilde u_s)\,ds\\
+ &\quad -\mathbb E_t\int_t^{t+h}
+             \bigl[Q_{\rm beh}(s)-Q_{\rm tar}(s)\bigr]\,ds .
 \end{aligned}
 \]
 </div>
@@ -153,8 +155,10 @@ KL 散度非负，取 <span markdown="0">\(p=\pi_i\)</span> 时为零。这一�
 
 <div class="study-equation">
 \[
-A_1\mid A_2=a_2\sim\mathcal N(\alpha a_2,1),\qquad
-A_2\mid A_1=a_1\sim\mathcal N(\kappa a_1,1).
+\begin{aligned}
+A_1\mid A_2=a_2 &\sim \mathcal N(\alpha a_2,1),\\
+A_2\mid A_1=a_1 &\sim \mathcal N(\kappa a_1,1).
+\end{aligned}
 \]
 </div>
 
@@ -177,9 +181,11 @@ Liu 所用的小写 <span markdown="0">\(q\)</span> 是单位时间的动作评�
 
 <div class="study-equation">
 \[
-q_i^*=(\partial_t-\beta_i)v_i+H_i,\qquad
-\int e^{q_i^*/\gamma_i}\,da_i=1,\qquad
-\pi_i(a_i\mid b)=e^{q_i^*/\gamma_i}.
+\begin{aligned}
+q_i^* &= (\partial_t-\beta_i)v_i+H_i,\\
+\int e^{q_i^*/\gamma_i}\,da_i &= 1,\\
+\pi_i(a_i\mid b) &= e^{q_i^*/\gamma_i}.
+\end{aligned}
 \]
 </div>
 
