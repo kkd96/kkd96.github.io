@@ -4,7 +4,7 @@ date: 2026-11-30 00:00:00 +0000
 lang: zh-CN
 permalink: /blog/continuous-time-rl-games/
 categories: [blog]
-excerpt: "玩家临时改变动作后，对手接下来怎样行动？从这个问题出发，推导跳扩散博弈的离策略 Q 更新、冻结对手模型的 Gibbs 响应，以及两个高斯条件分布能够共存的条件。"
+excerpt: "玩家临时改变动作后，对手接下来怎样行动？从完整的状态方程和目标泛函出发，推导单人控制与多人 Nash 的学习更新，手算共同噪声怎样改变反馈，并检验各玩家的 Gibbs 响应能否共存。"
 author_profile: true
 read_time: false
 comments: false
@@ -17,64 +17,195 @@ show_pagination: false
 
 如果玩家 2 执行反馈规则 <span markdown="0">\(u_2=-X\)</span>，轨迹是 <span markdown="0">\(X_t=e^{-t}\)</span>，终点约为 0.368。如果玩家 1 在预测中把对手当前的动作 −1 固定下来，轨迹就是 <span markdown="0">\(X_t=1-t\)</span>，终点是 0。两种预测使用完全相同的起点、初始动作和状态方程。若以终端位置 <span markdown="0">\(g(x)=x\)</span> 计收益，两次估值就相差约 0.368。强化学习用轨迹评价策略，首先要说清它在估计哪一种未来。
 
-## 一、控制同时改变漂移、波动和跳幅
+## 一、从一个人的最优控制到多个人的闭环 Nash 反馈
 
-在 Wang 等的模型里，共有 <span markdown="0">\(N\)</span> 位玩家，状态 <span markdown="0">\(X_t\in\mathbb R^n\)</span>，玩家 <span markdown="0">\(j\)</span> 的动作为 <span markdown="0">\(u_{j,t}\)</span>。把动作合记为 <span markdown="0">\(u\)</span>，动力学与玩家 <span markdown="0">\(i\)</span> 的瞬时成本可写为
+### 状态如何变化，每个人最小化什么？
+{: #state-and-payoffs}
 
-<div class="study-equation">
-\[
-\begin{aligned}
-dX_t &= b(X_{t-},u_t)\,dt+\sigma(X_{t-},u_t)\,dW_t\\
-     &\quad +\int_{\mathcal E}h(X_{t-},u_t,e)\,\widetilde N(dt,de),\\
-b(x,u) &= Ax+\sum_j B_j u_j,\\
-\sigma(x,u) &= Cx+\sum_j D_j u_j,\\
-h(x,u,e) &= E(e)x+\sum_j F_j(e)u_j,\\
-c_i(x,u) &= x^\top N_i x+\sum_j u_j^\top R_{ij}u_j .
-\end{aligned}
-\]
-</div>
-
-<span markdown="0">\(W\)</span> 是布朗运动，<span markdown="0">\(\widetilde N\)</span> 是补偿 Poisson 随机测度，跳的强度测度为 <span markdown="0">\(\lambda(de)\)</span>。每人最小化自己的无限时域总成本 <span markdown="0">\(J_i(x;u)=\mathbb E_x\int_0^\infty c_i(X_t,u_t)\,dt\)</span>，权矩阵 <span markdown="0">\(N_i,R_{ij}\)</span> 均正定。给定一组增益 <span markdown="0">\(K=(K_1,\dots,K_N)\)</span>，记 <span markdown="0">\(Kx=(K_1x,\dots,K_Nx)\)</span>。闭环 Nash 要求对每个玩家和每个可容许的单边偏离，都有
-
-<div class="study-equation">
-\[
-J_i(x;K^*)\ \leq\ J_i(x;u_i,K_{-i}^*).
-\]
-</div>
-
-右边简记中，对手始终在**偏离后的轨迹**上取 <span markdown="0">\(u_{j,t}=K_j^*X_t\)</span>，在跳积分中取可预测的跳前值 <span markdown="0">\(K_j^*X_{t-}\)</span>。所以检验这个不等式时，玩家改变今天的动作，也改变对手明天实际施加的控制。[Wang 等，第 2 节和引理 2](https://arxiv.org/html/2611.21272v1#S2)
-
-### 从价值矩阵推到一次策略更新
-
-先固定一组使状态均方稳定的反馈 <span markdown="0">\(K\)</span>。每个玩家的价值都是二次型 <span markdown="0">\(V_i^K(x)=x^\top P_i x\)</span>。对任一当前动作 <span markdown="0">\(u\)</span>，用跳扩散的 Itô 公式计算生成元 <span markdown="0">\(\mathcal L^u\)</span>。式中省略了各系数的自变量。代入二次型后得到
+在 Wang 等的模型里，<span markdown="0">\(N\)</span> 位玩家共同影响状态 <span markdown="0">\(X_t\in\mathbb R^n\)</span>。玩家 <span markdown="0">\(j\)</span> 选择 <span markdown="0">\(m_j\)</span> 维控制 <span markdown="0">\(u_{j,t}\)</span>。给定初值 <span markdown="0">\(x\)</span>，状态方程为
 
 <div class="study-equation">
 \[
 \begin{aligned}
-\mathcal L^u V_i^K(x) &= 2x^\top P_i b+\sigma^\top P_i\sigma\\
-                       &\quad +\int_{\mathcal E} h^\top P_i h\,\lambda(de).
+dX_t &= \left(AX_t+\sum_{j=1}^N B_j u_{j,t}\right)dt\\
+     &\quad+\left(CX_t+\sum_{j=1}^N D_j u_{j,t}\right)dW_t\\
+     &\quad+\int_{\mathcal E}\left(E(e)X_{t-}+\sum_{j=1}^N F_j(e)u_{j,t}\right)
+       \widetilde N(dt,de),\\
+X_0 &= x .
 \end{aligned}
 \]
 </div>
 
-最后一项可以手算。一次跳跃使价值变化 <span markdown="0">\(2x^\top P_i h+h^\top P_i h\)</span>。补偿项消去其中的一阶项，留下跳幅的平方。在当前策略下，<span markdown="0">\(c_i(x,Kx)+\mathcal L^{Kx}V_i^K(x)=0\)</span>。这给出了关于 <span markdown="0">\(P_i\)</span> 的线性 Lyapunov 方程，也可以通过当前策略的轨迹和积分 Bellman 恒等式估计 <span markdown="0">\(P_i\)</span>。[Wang 等，式（16）、（18）](https://arxiv.org/html/2611.21272v1#S3.SS1)
+<span markdown="0">\(W\)</span> 是一维布朗运动。<span markdown="0">\(\widetilde N(dt,de)=N(dt,de)-\lambda(de)dt\)</span> 是补偿 Poisson 随机测度，<span markdown="0">\(e\)</span> 是跳跃标记。<span markdown="0">\(B_j,D_j,F_j(e)\)</span> 分别给出玩家 <span markdown="0">\(j\)</span> 的动作对漂移、扩散和跳幅的影响。状态反馈在跳积分中取可预测的跳前值。初始时刻取 0，每位玩家分别最小化自己的无限时域、无折现目标泛函
 
-接着改策略。令 <span markdown="0">\(H_i=c_i+\mathcal L^u V_i^K\)</span>，对玩家自己的动作 <span markdown="0">\(u_i\)</span> 求导，将所有人的新动作同时设为 <span markdown="0">\(u_j=K_j^+x\)</span>。各行的一阶条件合在一起就是
+<div class="study-equation">
+\[
+J_i(x;u_1,\ldots,u_N)
+ =\mathbb E_{x}\int_0^\infty
+       \left[X_t^\top N_iX_t+
+       \sum_{j=1}^{N}u_{j,t}^\top R_{ij}u_{j,t}\right]dt,
+       \qquad i=1,\ldots,N .
+\]
+</div>
+
+<span markdown="0">\(N_i\)</span> 衡量玩家 <span markdown="0">\(i\)</span> 在意的状态偏离，<span markdown="0">\(R_{ii}\)</span> 衡量自己的控制代价，<span markdown="0">\(R_{ij}\)</span> 衡量别人采取动作 <span markdown="0">\(u_j\)</span> 给自己带来的代价。原文假定这些权矩阵正定。以下将方括号内的瞬时成本记为 <span markdown="0">\(c_i(X_t,u_t)\)</span>。可容许的控制需满足相应的可测性、平方可积性与稳定要求。对于线性反馈 <span markdown="0">\(u_{j,t}=K_j X_t\)</span>，均方稳定指对所有初值有 <span markdown="0">\(\mathbb E_x\|X_t\|^2\to0\)</span>。[Wang 等，状态方程（1）与成本（2）](https://arxiv.org/html/2611.21272v1#S2)
+
+给定对手的反馈规则 <span markdown="0">\(K_{-i}^*\)</span>，让玩家 <span markdown="0">\(i\)</span> 单独尝试可容许控制 <span markdown="0">\(v_i\)</span>。若偏离后的状态为 <span markdown="0">\(X^{v_i}\)</span>，对手的实际动作为 <span markdown="0">\(K_j^*X^{v_i}\)</span>。闭环 Nash 要求这组规则同时满足
+
+<div class="study-equation">
+\[
+J_i(x;K^*)=\inf_{v_i}J_i(x;v_i,K_{-i}^*),
+\qquad i=1,\ldots,N,\quad x\in\mathbb R^n .
+\]
+</div>
+
+### 第一步，评价给定的反馈
+
+先指定一组均方稳定的反馈 <span markdown="0">\(K\)</span>，计算每个人按这组规则行动的成本。线性闭环系统的状态是初值的随机线性变换，将它代回二次成本并取期望，得到 <span markdown="0">\(V_i^K(x)=x^\top P_i^Kx\)</span>。为写出关于 <span markdown="0">\(P_i^K\)</span> 的矩阵方程，记
+
+<div class="study-equation">
+\[
+\begin{aligned}
+A_K &= A+\sum_j B_jK_j,\\
+C_K &= C+\sum_j D_jK_j,\\
+E_K(e) &= E(e)+\sum_j F_j(e)K_j .
+\end{aligned}
+\]
+</div>
+
+对 <span markdown="0">\(X_t^\top P_i^K X_t\)</span> 用 Itô 公式。漂移贡献 <span markdown="0">\(A_K^\top P_i^K+P_i^K A_K\)</span>，布朗二次变差贡献 <span markdown="0">\(C_K^\top P_i^K C_K\)</span>。大小为 <span markdown="0">\(z\)</span> 的跳引起价值变化 <span markdown="0">\(2x^\top P_i^Kz+z^\top P_i^Kz\)</span>，补偿项消去线性项。把价值的平均变化率与瞬时成本相加并令其为零，即得到策略评价的 Lyapunov 方程
+
+<div class="study-equation">
+\[
+\begin{aligned}
+0 &= A_K^\top P_i^K+P_i^K A_K+C_K^\top P_i^K C_K\\
+  &\quad+\int_{\mathcal E} E_K(e)^\top P_i^K E_K(e)\,\lambda(de)\\
+  &\quad+N_i+\sum_j K_j^\top R_{ij}K_j .
+\end{aligned}
+\]
+</div>
+
+固定 <span markdown="0">\(K\)</span> 后，这个方程对未知矩阵 <span markdown="0">\(P_i^K\)</span> 是线性的。所有玩家共用相同的闭环系数，最后一行由各自的成本决定。用数据评价时，在任意窗口 <span markdown="0">\([t,t+\tau]\)</span> 上对同一个 Itô 等式取条件期望，便得到
+
+<div class="study-equation">
+\[
+V_i^K(X_t)-\mathbb E_t V_i^K(X_{t+\tau})
+=\mathbb E_t\int_t^{t+\tau}c_i(X_s,KX_s)\,ds .
+\]
+</div>
+
+左端是起点和终点的状态二次型，右端是窗口累计成本。已知模型时解矩阵方程，在轨迹上则用这条积分等式估计同一个 <span markdown="0">\(P_i^K\)</span>。[Wang 等，第 3.1 节，算法 1](https://arxiv.org/html/2611.21272v1#S3.SS1)
+
+### 第二步，先解单人情形的一次策略改进
+
+只留一位控制者，略去其下标，写 <span markdown="0">\(B,D,F\)</span>、状态权 <span markdown="0">\(N_1\)</span>、控制权 <span markdown="0">\(R\)</span>。记 <span markdown="0">\(P=P^K\)</span> 为刚评价得到的矩阵。在给定状态 <span markdown="0">\(x\)</span> 短暂采取动作 <span markdown="0">\(u\)</span>，随后恢复原反馈。瞬时成本与未来价值变化率之和为 <span markdown="0">\(H(x,u;P)=c(x,u)+\mathcal L^u(x^\top P x)\)</span>，其中 <span markdown="0">\(\mathcal L^u\)</span> 为状态的生成元。把状态方程代入并按 <span markdown="0">\(u\)</span> 的次数展开，得到
+
+<div class="study-equation">
+\[
+\begin{aligned}
+H(x,u;P) &= x^\top T(P)x+2u^\top S(P)x+u^\top U(P)u,\\
+T(P) &= N_1+A^\top P+PA+C^\top PC+\int E^\top PE\,d\lambda,\\
+S(P) &= B^\top P+D^\top PC+\int F^\top PE\,d\lambda,\\
+U(P) &= R+D^\top PD+\int F^\top PF\,d\lambda .
+\end{aligned}
+\]
+</div>
+
+这里所有关于 <span markdown="0">\(\lambda\)</span> 的积分均取遍标记空间 <span markdown="0">\(\mathcal E\)</span>，其中 <span markdown="0">\(E,F\)</span> 在相同的 <span markdown="0">\(e\)</span> 处取值。因为 <span markdown="0">\(U(P)\succ0\)</span>，对 <span markdown="0">\(u\)</span> 求导可求出唯一的改进反馈。代回原式，就能算出任意动作与新动作的成本差。
+
+<div class="study-equation">
+\[
+\begin{aligned}
+0 &= S(P)x+U(P)u^+,\qquad u^+=K^+x,\\
+K^+ &= -U(P)^{-1}S(P),\\
+H(x,u;P)-H(x,K^+x;P)
+ &= (u-K^+x)^\top U(P)(u-K^+x).
+\end{aligned}
+\]
+</div>
+
+旧策略满足 <span markdown="0">\(H(x,Kx;P)=0\)</span>。在最后一式中取 <span markdown="0">\(u=Kx\)</span>，便有 <span markdown="0">\(H(x,K^+x;P)\le0\)</span>。由于状态成本正定，<span markdown="0">\(P\)</span> 给出了新闭环的严格 Lyapunov 不等式。沿新轨迹积分，得到 <span markdown="0">\(V^{K^+}(x)\le V^K(x)\)</span>。每一轮都在降低**同一个目标**。当更新前后的反馈相等时，最小化后的 Hamiltonian 对每个 <span markdown="0">\(x\)</span> 都为零，即 <span markdown="0">\(T(P)-S(P)^\top U(P)^{-1}S(P)=0\)</span>。这就是单人代数 Riccati 方程，取其稳定化解即可恢复最优反馈。
+
+### 第三步，多人同时改策略时，每人对哪个变量求导？
+
+回到 <span markdown="0">\(N\)</span> 位玩家。固定旧反馈的评价结果 <span markdown="0">\(P_i=P_i^K\)</span>，对 <span markdown="0">\(H_i=c_i+\mathcal L^u(x^\top P_i x)\)</span> 取玩家 <span markdown="0">\(i\)</span> 自己动作的偏导。成本项 <span markdown="0">\(u_j^\top R_{ij}u_j\)</span> 在 <span markdown="0">\(j\ne i\)</span> 时对此偏导为零。共同扩散和跳幅的平方则同时含有不同玩家的动作。展开得到
+
+<div class="study-equation">
+\[
+\begin{aligned}
+\tfrac12\nabla_{u_i}H_i
+ &= R_{ii}u_i+B_i^\top P_i x\\
+ &\quad+D_i^\top P_i\left(Cx+\sum_j D_j u_j\right)\\
+ &\quad+\int_{\mathcal E}F_i(e)^\top P_i
+    \left(E(e)x+\sum_j F_j(e)u_j\right)\lambda(de).
+\end{aligned}
+\]
+</div>
+
+让每个人都取新反馈 <span markdown="0">\(u_j=K_j^+x\)</span>。将上式中乘以 <span markdown="0">\(x\)</span>、<span markdown="0">\(u_i\)</span>、其他 <span markdown="0">\(u_j\)</span> 的系数分别收集，各玩家的一阶条件合成如下块线性方程
 
 <div class="study-equation">
 \[
 \begin{aligned}
 \sum_j M_{ij}K_j^+ &= -S_i,\\
-G_{ij} &= D_i^\top P_iD_j+\int_{\mathcal E}F_i^\top P_iF_j\,\lambda(de),\\
+G_{ij} &= D_i^\top P_iD_j+\int F_i^\top P_iF_j\,d\lambda,\\
 M_{ii} &= R_{ii}+G_{ii},\\
 M_{ij} &= G_{ij}\quad(j\ne i),\\
-S_i &= B_i^\top P_i+D_i^\top P_iC\\
-    &\quad +\int_{\mathcal E}F_i^\top P_iE\,\lambda(de).
+S_i &= B_i^\top P_i+D_i^\top P_iC+\int F_i^\top P_iE\,d\lambda .
 \end{aligned}
 \]
 </div>
 
-即使成本里没有 <span markdown="0">\(u_i^\top R u_j\)</span> 这样的乘积，共同噪声的平方也会产生交叉项。玩家 1 的一阶条件由 <span markdown="0">\(P_1\)</span> 加权，玩家 2 的由 <span markdown="0">\(P_2\)</span> 加权，因而一般有 <span markdown="0">\(M_{12}\ne M_{21}^\top\)</span>。各自的对角块正定只能保证固定对手后自己的最小化有唯一解。要让所有人同时完成这一步，还要验证整个块矩阵 <span markdown="0">\(M\)</span> 可逆。这就是多玩家策略迭代多出来的一关。[Wang 等，式（11）–（17）](https://arxiv.org/html/2611.21272v1#S3.SS1)
+把各行堆叠起来，若 <span markdown="0">\(M\)</span> 可逆，联立解 <span markdown="0">\(MK^+=-S\)</span> 便完成了本轮改进。到不动点时，<span markdown="0">\(K^+=K\)</span>，同一组 <span markdown="0">\((P_1,\ldots,P_N,K)\)</span> 同时满足前面的 <span markdown="0">\(N\)</span> 个 Lyapunov 方程和这组驻点条件。这就是反馈 Nash 的耦合 Riccati 系统的一种写法。<span markdown="0">\(j\ne i\)</span> 时，<span markdown="0">\(R_{ij}\)</span> 在本人的动作偏导中消失，却仍通过策略评价影响 <span markdown="0">\(P_i\)</span>，因而会间接改变下一轮的反馈。[Wang 等，式（11）–（18）](https://arxiv.org/html/2611.21272v1#S3.SS1)
+
+这里有两种耦合。第一种来自**状态的共同演化**。即使控制只进入漂移，本轮每人的 <span markdown="0">\(P_i\)</span> 也由整组旧反馈决定。第二种来自**共同噪声**。若两人的动作同时改变布朗扩散或跳幅，本轮求 <span markdown="0">\(K_i^+\)</span> 时就可能直接用到待求的 <span markdown="0">\(K_j^+\)</span>。第 <span markdown="0">\(i\)</span> 行由 <span markdown="0">\(P_i\)</span> 加权，通常 <span markdown="0">\(M_{12}\ne M_{21}^\top\)</span>。正定的对角块保证给定别人动作时自己的最小化有唯一解，整个联立系统的可逆性还须单独验证。
+
+### 手算一次更新，同样的初值为什么得到不同策略？
+{: #worked-example}
+
+为单独比较两种更新，本文选取一个标量例子，令跳幅为零，保留两人共同控制的布朗噪声。为方便读数，以下写 <span markdown="0">\(u_i=-k_iX\)</span>，所以 <span markdown="0">\(k_i\)</span> 是前文反馈增益 <span markdown="0">\(K_i\)</span> 的相反数。状态与目标取为
+
+<div class="study-equation">
+\[
+\begin{aligned}
+dX_t &= (-X_t+u_{1,t}+u_{2,t})\,dt+(u_{1,t}+u_{2,t})\,dW_t,\\
+J_i &= \mathbb E_x\int_0^\infty
+       \left(X_t^2+u_{i,t}^2+\tfrac12u_{j,t}^2\right)dt,\qquad j\ne i .
+\end{aligned}
+\]
+</div>
+
+设 <span markdown="0">\(s=k_1+k_2\)</span>。对 <span markdown="0">\(X_t^2\)</span> 使用 Itô 公式，有 <span markdown="0">\(\frac{d}{dt}\mathbb E_x X_t^2=-[2(1+s)-s^2]\mathbb E_xX_t^2\)</span>。只要此方括号为正，积分即可得到 <span markdown="0">\(V_i(x)=p_i x^2\)</span>。再对自己的 Hamiltonian 求导，策略评价和改进分别是
+
+<div class="study-equation">
+\[
+\begin{aligned}
+p_i &= \frac{1+k_i^2+\tfrac12k_j^2}{2(1+s)-s^2},\\
+(1+p_i)k_i^+ + p_i k_j^+ &= p_i .
+\end{aligned}
+\]
+</div>
+
+现在比较两种实验。**单人控制**把 <span markdown="0">\(u_2\)</span> 固定为零，玩家 1 得到 <span markdown="0">\(k^+=p/(1+p)\)</span>。**双人对称博弈**从相同反馈出发，由对称性 <span markdown="0">\(p_1=p_2=p\)</span>，两人共同更新得 <span markdown="0">\(k^+=p/(1+2p)\)</span>。从零反馈出发，两种实验第一次评价都给出 <span markdown="0">\(p=1/2\)</span>。单人只需求解 <span markdown="0">\((3/2)k^+=1/2\)</span>。双人则要联立
+
+<div class="study-equation">
+\[
+\begin{pmatrix}3/2&1/2\\1/2&3/2\end{pmatrix}
+\begin{pmatrix}k_1^+\\k_2^+\end{pmatrix}
+=\begin{pmatrix}1/2\\1/2\end{pmatrix}.
+\]
+</div>
+
+这给出单人 <span markdown="0">\(k^+=1/3\)</span>、双人各 <span markdown="0">\(k_i^+=1/4\)</span>。非对角的 <span markdown="0">\(1/2\)</span> 来自价值变化率中 <span markdown="0">\(p(u_1+u_2)^2\)</span> 的交叉项。把新策略带回评价式，得到下表。双人一行列出每位玩家的数值。
+
+| 问题 | 第一次更新的增益 | 更新后价值系数 | 第二次更新的增益 | 稳定解的增益 |
+|---|---:|---:|---:|---:|
+| 单人，另一输入固定为零 | 1/3 | 10/23 | 10/33 | 0.302776 |
+| 双人，从对称反馈出发 | 1/4 | 35/88 | 35/158 | 0.221946 |
+
+最后一列也可以直接求。把 <span markdown="0">\(k^+=k\)</span> 代回评价与改进两式，单人增益满足 <span markdown="0">\(k^2+3k-1=0\)</span>，取正根 <span markdown="0">\((\sqrt{13}-3)/2\)</span>。双人对称增益满足 <span markdown="0">\(2k^3-5k^2-8k+2=0\)</span>，在 <span markdown="0">\((0,1/2)\)</span> 内的唯一根约为 0.221946，代回原式有 <span markdown="0">\(p\approx0.399105\)</span>。取这个稳定反馈并固定对手规则，对任何可容许的单边偏离 <span markdown="0">\(v_i\)</span>，将 <span markdown="0">\(pX_t^2\)</span> 的 Itô 等式与成本积分相加，所得成本增量等于 <span markdown="0">\((1+p)\mathbb E_x\int_0^\infty(v_{i,t}+kX_t)^2dt\ge0\)</span>。这一步验证它确为 Nash 均衡。
+
+这个小例子还解释了为什么两套学习算法的收敛证明不同。双人第一次更新后的价值系数是 <span markdown="0">\(35/88\approx0.397727\)</span>，第二次更新后变成约 0.399141，成本出现了回升。两轮之间，对手也改变了反馈规则。单人问题中沿同一个目标成立的单调改进论证，在这里无法控制两人同步更新后的成本。下文的局部收缩证书正用于解决这一问题。
 
 ### 同一批数据怎样支持下一轮更新？
 
@@ -94,15 +225,24 @@ Q_i^K(x,Kx) &= V_i^K(x).
 <div class="study-equation">
 \[
 \begin{aligned}
-V_i^K(X_t)-\mathbb E_t V_i^K(X_{t+h})
- &= \mathbb E_t\int_t^{t+h}c_i(X_s,\tilde u_s)\,ds\\
- &\quad -\mathbb E_t\int_t^{t+h}
+V_i^K(X_t)-\mathbb E_t V_i^K(X_{t+\tau})
+ &= \mathbb E_t\int_t^{t+\tau}c_i(X_s,\tilde u_s)\,ds\\
+ &\quad -\mathbb E_t\int_t^{t+\tau}
              \bigl[Q_{\rm beh}(s)-Q_{\rm tar}(s)\bigr]\,ds .
 \end{aligned}
 \]
 </div>
 
-端点的 <span markdown="0">\(V_i^K\)</span> 也可换成 <span markdown="0">\(Q_i^K(x,Kx)\)</span>。把状态和所有动作堆成向量 <span markdown="0">\(y\)</span>，写 <span markdown="0">\(Q_i^K=y^\top\mathbf Q_i^K y\)</span>，每个窗口便提供一行关于对称矩阵 <span markdown="0">\(\mathbf Q_i^K\)</span> 的**线性**方程。它对应于己方动作 <span markdown="0">\(u_i\)</span> 的块行直接给出 <span markdown="0">\(M_{ij}\)</span> 和 <span markdown="0">\(S_i\)</span>。下一轮只需重算目标动作和回归特征，原始轨迹可以复用，也用不着先辨识 <span markdown="0">\(A,B_j,D_j,F_j\)</span> 或跳跃强度。探测信号在这里负责让回归能够区分不同动作方向。[Wang 等，式（40）、（48）、（56）、（58）–（59）](https://arxiv.org/html/2611.21272v1#S3.SS2)
+### 从模型方程走到数据，单人和多人各做几次回归？
+{: #learning-from-trajectories}
+
+在第 <span markdown="0">\(\ell\)</span> 轮构造 <span markdown="0">\(y_K(x)=(x^\top,(K_1x)^\top,\ldots,(K_Nx)^\top)^\top\)</span>。设 <span markdown="0">\(\tilde y\)</span> 把其中的目标动作替换成实际记录的行为动作。上面等式中的每个二次型都可写作 <span markdown="0">\(y^\top\mathbf Q_i^K y=\langle yy^\top,\mathbf Q_i^K\rangle\)</span>，其中内积为矩阵元素逐项乘积之和。因此在同一批轨迹上，可以这样完成一轮学习。
+
+1. **组装观测方程。** 对每个窗口，计算目标状态动作向量外积的“起点减终点”，加上窗口内“行为外积减目标外积”的积分，并按前式取条件期望。将这个对称矩阵的独立系数排成一行，组成特征矩阵 <span markdown="0">\(\Phi_K\)</span>。右端 <span markdown="0">\(r_i\)</span> 是玩家 <span markdown="0">\(i\)</span> 在这些窗口内实际累计成本的条件期望。实际计算时，条件期望须由样本估计。
+2. **估计价值。** 对每个玩家求线性最小二乘 <span markdown="0">\(\Phi_K\theta_i=r_i\)</span>，由 <span markdown="0">\(\theta_i\)</span> 还原 <span markdown="0">\(\mathbf Q_i^K\)</span>（把非对角元合并时须计入交叉项的因子 2）。有一个玩家就有一个右端，有 <span markdown="0">\(N\)</span> 个玩家就有 <span markdown="0">\(N\)</span> 个右端，共用同一个特征矩阵。若 <span markdown="0">\(d=n+\sum_jm_j\)</span>，每个右端有 <span markdown="0">\(d(d+1)/2\)</span> 个待识别系数。窗口数量达到该数只满足行数要求，探测输入还须让各方向都得到激励。
+3. **提取反馈。** 一个人从自己的动作块求 <span markdown="0">\(K^+=-Q_{uu}^{-1}Q_{ux}\)</span>。多个人从**各自**的 <span markdown="0">\(\mathbf Q_i^K\)</span> 取属于本人动作的一整行，拼出 <span markdown="0">\(M_{ij}=Q_{i,u_i u_j}\)</span> 和 <span markdown="0">\(S_i=Q_{i,u_i x}\)</span>，联立求解 <span markdown="0">\(MK^+=-S\)</span>。把 <span markdown="0">\(y_K(x)\)</span> 代回回归出的二次型，便恢复 <span markdown="0">\(x^\top P_i^Kx\)</span>。随后换上新目标反馈，再用原始轨迹进行下一轮回归。[Wang 等，式（50）、（51）、（56）与引理 10](https://arxiv.org/html/2611.21272v1#S3.SS2)
+
+所以同一笔实验数据须记录联合动作，以及每个人的成本或据以计算成本的权重。若只保留某个加权总成本，再对所有动作一起最小化，得到的是指定权重下的规划者解。要检验 Nash，必须保留“谁在偏离、比较的是谁的成本”这两项信息。
 
 <section class="notice--info" aria-labelledby="game-contraction">
 <h3 id="game-contraction">定理 1　局部收敛的充分条件</h3>
@@ -115,16 +255,48 @@ V_i^K(X_t)-\mathbb E_t V_i^K(X_{t+h})
 
 ## 二、知道每个人如何回应，能否让他们一起行动？
 
-转到 Liu 的扩散模型。这里最大化收益。玩家 <span markdown="0">\(i\)</span> 观察到对手动作为 <span markdown="0">\(b=a_{-i}\)</span>，在评估余下时段时将 <span markdown="0">\(b\)</span> 固定，自己的动作和未来状态仍可随时间变化。记此单人问题的最优期望收益（含熵奖励）为 <span markdown="0">\(v_i(t,x;b)\)</span>，折现率为 <span markdown="0">\(\beta_i\)</span>，熵权重为 <span markdown="0">\(\gamma_i&gt;0\)</span>。设 <span markdown="0">\(f_i\)</span> 是即时收益，<span markdown="0">\(\mathcal L^{a_i,b}\)</span> 是给定动作下的扩散生成元，并记
+Liu 先研究有限时域 <span markdown="0">\([t,T]\)</span>。所有玩家观察同一个 <span markdown="0">\(N\)</span> 维状态。玩家 <span markdown="0">\(i\)</span> 在时刻 <span markdown="0">\(t\)</span> 看到其余玩家的动作为 <span markdown="0">\(\bar a_{-i}\)</span>，在评估从现在到 <span markdown="0">\(T\)</span> 的收益时，假定对手一直保持这些动作。自己的动作仍可根据未来的时间与状态随机选择。
+
+先看给定一组动作 <span markdown="0">\(a=(a_i,\bar a_{-i})\)</span> 时状态怎样演化，这里按玩家编号把各动作放回原位置。令 <span markdown="0">\(\mu_k(s,x,a)\)</span> 和 <span markdown="0">\(\nu_k(s,x,a)\)</span> 分别为第 <span markdown="0">\(k\)</span> 个状态分量的瞬时漂移和瞬时方差。一般模型允许它们依赖时间、全体状态和全体动作。各分量由独立布朗运动 <span markdown="0">\(W^k\)</span> 驱动。给定动作时的动力学及其对光滑函数 <span markdown="0">\(\varphi\)</span> 的空间生成元为
 
 <div class="study-equation">
 \[
-H_i(t,x,a_i,b)
-=f_i(t,x,a_i)+\mathcal L^{a_i,b}v_i(t,x;b).
+\begin{aligned}
+dX_s^k &= \mu_k(s,X_s,a)\,ds+\sqrt{\nu_k(s,X_s,a)}\,dW_s^k,\\
+\mathcal L^{a_i,\bar a_{-i}}\varphi(t,x)
+ &= \sum_{k=1}^N \mu_k(t,x,a)\,\partial_{x_k}\varphi(t,x)\\
+ &\quad+\tfrac12\sum_{k=1}^N \nu_k(t,x,a)\,\partial^2_{x_kx_k}\varphi(t,x).
+\end{aligned}
 \]
 </div>
 
-固定 <span markdown="0">\((t,x,b)\)</span>，玩家选择己方动作的概率密度 <span markdown="0">\(p\)</span>，以最大化 <span markdown="0">\(\int(H_i-\gamma_i\log p)p\,da_i\)</span>。令 <span markdown="0">\(Z_i=\int\exp(H_i/\gamma_i)\,da_i\)</span> 有限，<span markdown="0">\(\pi_i=\exp(H_i/\gamma_i)/Z_i\)</span>。把 <span markdown="0">\(\log\pi_i=H_i/\gamma_i-\log Z_i\)</span> 代回去，目标就变为
+现在让玩家 <span markdown="0">\(i\)</span> 使用随机策略。在状态 <span markdown="0">\(X_s\)</span>，其动作在 <span markdown="0">\(U\)</span> 上的密度记为 <span markdown="0">\(p_s(z)=p(z\mid s,X_s)\)</span>。探索状态从 <span markdown="0">\(X_t=x\)</span> 出发，用密度 <span markdown="0">\(p_s\)</span> 对上式中各分量的漂移与方差分别取平均。设 <span markdown="0">\(f_i\)</span> 为即时收益，<span markdown="0">\(g_i\)</span> 为终端收益，<span markdown="0">\(\beta_i\)</span> 为折现率，<span markdown="0">\(\gamma_i&gt;0\)</span> 为熵权重。玩家在可容许策略中最大化
+
+<div class="study-equation">
+\[
+\begin{aligned}
+J_i(t,x;p,\bar a_{-i})
+ &= \mathbb E_{t,x}^{p,\bar a_{-i}}\!\left[
+     \int_t^T e^{-\beta_i(s-t)}
+      \int_U \bigl(f_i(s,X_s,z)-\gamma_i\log p_s(z)\bigr)p_s(z)\,dz\,ds\right.\\
+ &\qquad\left.{}+e^{-\beta_i(T-t)}g_i(X_T)\right],\\
+v_i(t,x;\bar a_{-i}) &= \sup_{p\in\Pi}J_i(t,x;p,\bar a_{-i}).
+\end{aligned}
+\]
+</div>
+
+内层积分同时计算当前策略的平均收益与熵奖励。期望还计入这份策略对未来状态、进而对终端收益的影响。冻结对手以后，这已经是一个完整的单人控制问题。[Liu，第 3.2、3.4 节](https://arxiv.org/html/2607.19928v3#S3.SS2)
+
+要从光滑的价值函数读出当前应当怎样行动，可以把即时收益与未来价值的瞬时变化相加，得到 Hamiltonian
+
+<div class="study-equation">
+\[
+H_i(t,x,a_i,\bar a_{-i})
+=f_i(t,x,a_i)+\mathcal L^{a_i,\bar a_{-i}}v_i(t,x;\bar a_{-i}).
+\]
+</div>
+
+固定 <span markdown="0">\((t,x,\bar a_{-i})\)</span>，动态规划要求选择当前动作密度 <span markdown="0">\(p\)</span> 来最大化 <span markdown="0">\(\int_U(H_i-\gamma_i\log p)p\,da_i\)</span>。令 <span markdown="0">\(Z_i=\int_U\exp(H_i/\gamma_i)\,da_i\)</span> 有限，<span markdown="0">\(\pi_i=\exp(H_i/\gamma_i)/Z_i\)</span>。把 <span markdown="0">\(\log\pi_i=H_i/\gamma_i-\log Z_i\)</span> 代回去，就有
 
 <div class="study-equation">
 \[
@@ -133,7 +305,7 @@ H_i(t,x,a_i,b)
 \]
 </div>
 
-KL 散度非负，取 <span markdown="0">\(p=\pi_i\)</span> 时为零。这一步同时给出了最优的 Gibbs 条件响应 <span markdown="0">\(\pi_i(a_i\mid a_{-i})\)</span> 和冻结 HJB 方程 <span markdown="0">\(\partial_t v_i-\beta_i v_i+\gamma_i\log Z_i=0\)</span>。对每位玩家重复求解，手上就有了 <span markdown="0">\(N\)</span> 个条件分布。若要在当前时空点共同抽取一次动作，还需一个联合密度，使它对每位玩家给出的条件概率都与上述结果相符。[Liu，式（10）–（14）](https://arxiv.org/html/2607.19928v3#S3.SS4)
+KL 散度非负，取 <span markdown="0">\(p=\pi_i\)</span> 时为零。这给出最优的 Gibbs 条件响应，以及冻结 HJB 方程 <span markdown="0">\(\partial_t v_i-\beta_i v_i+\gamma_i\log Z_i=0\)</span>，终值为 <span markdown="0">\(v_i(T,x;\bar a_{-i})=g_i(x)\)</span>。让冻结值取遍可能的对手动作，对每位玩家就得到一整族条件密度 <span markdown="0">\(\pi_i(a_i\mid a_{-i})\)</span>。若要在当前时空点共同抽取一次动作，还需一个联合密度，使它对每位玩家给出的条件概率都与上述结果相符。[Liu，式（10）–（14）](https://arxiv.org/html/2607.19928v3#S3.SS4)
 
 <section class="notice--info" aria-labelledby="game-compatibility">
 <h3 id="game-compatibility">定理 2　Gibbs 条件响应的相容性</h3>
@@ -173,7 +345,45 @@ A_2\mid A_1=a_1 &\sim \mathcal N(\kappa a_1,1).
 
 当 <span markdown="0">\(|r|&lt;1\)</span> 时，二次型正定，上式归一化为二元高斯。当 <span markdown="0">\(r=1\)</span> 时，指数只依赖 <span markdown="0">\((a_1-a_2)^2\)</span>，沿对角线方向积不起来。这个边界例说明，在无界动作空间上，混合偏导相等以后仍须检查可积性。
 
-论文自己的两人 LQ 例还出现了一个有意思的现象。漂移对两人的动作是线性可加的，但冻结对手会改变己方价值的空间梯度，所以依然出现交叉导数。作者给定的参数下，取 <span markdown="0">\(\gamma_1=\gamma_2=1\)</span> 时，相容性偏差约为 0.8049。将 <span markdown="0">\(\gamma_2/\gamma_1\)</span> 调到约 4.0745，两项混合偏导相等，所得二元高斯恰好恢复双方的条件响应。这个比值由该算例的参数决定。[Liu，第 8.2 节、表 1](https://arxiv.org/html/2607.19928v3#S8.SS2)
+### 论文的两人算例为什么会出现高斯响应？
+
+论文第 8 节采用**一个共同的标量状态、无限时域和正折现率** <span markdown="0">\(\rho\)</span>。两人的动作均可取任意实数。玩家 <span markdown="0">\(i\)</span> 既希望状态靠近零，也希望少用控制，权重分别为 <span markdown="0">\(Q_i,R_i&gt;0\)</span>。给定两人的动作，状态满足第一式。把另一位玩家的动作冻结在 <span markdown="0">\(\bar a_j\)</span> 后，玩家 <span markdown="0">\(i\)</span> 的目标是第二式，这次没有终端收益。
+
+<div class="study-equation">
+\[
+\begin{aligned}
+dX_s &= (AX_s+B_1 a_{1,s}+B_2 a_{2,s})\,ds+\sqrt{\nu_0}\,dW_s,\\
+v_i(x;\bar a_j)
+ &= \sup_{p\in\Pi}\mathbb E_x^{p,\bar a_j}\!
+      \int_0^\infty e^{-\rho s}\int_{\mathbb R}
+      \bigl[-Q_iX_s^2-R_i z^2-\gamma_i\log p_s(z)\bigr]p_s(z)\,dz\,ds .
+\end{aligned}
+\]
+</div>
+
+此处 <span markdown="0">\(A&lt;0\)</span>，<span markdown="0">\(B_1,B_2\)</span> 以及单位时间的噪声方差 <span markdown="0">\(\nu_0\)</span> 都是常数。固定 <span markdown="0">\(x,\bar a_j\)</span>，Hamiltonian 中随己方动作 <span markdown="0">\(a_i\)</span> 改变的只有 <span markdown="0">\(-R_i a_i^2+B_i\partial_xv_i(x;\bar a_j)a_i\)</span>。将它除以熵权重、配方并取指数，就得到
+
+<div class="study-equation">
+\[
+\pi_i(\cdot\mid x,\bar a_j)
+=\mathcal N\!\left(\frac{B_i\,\partial_xv_i(x;\bar a_j)}{2R_i},
+                   \frac{\gamma_i}{2R_i}\right).
+\]
+</div>
+
+第二个参数是方差。为了求出均值中的价值梯度，把 <span markdown="0">\(v_i(x;\bar a_j)=-P_i x^2+\ell_i(\bar a_j)x+m_i(\bar a_j)\)</span> 代入折现 HJB。动作积分配方后留下 <span markdown="0">\((B_i\partial_xv_i)^2/(4R_i)\)</span>，再加一个依赖熵权重的常数。比较 <span markdown="0">\(x^2\)</span> 和 <span markdown="0">\(x\)</span> 的系数，得到
+
+<div class="study-equation">
+\[
+\begin{aligned}
+0 &= \frac{B_i^2}{R_i}P_i^2+(\rho-2A)P_i-Q_i,\\
+\ell_i(\bar a_j) &= \frac{-2P_iB_j\bar a_j}{\rho-A+B_i^2P_i/R_i},\\
+\partial_xv_i(x;\bar a_j) &= -2P_i x+\ell_i(\bar a_j).
+\end{aligned}
+\]
+</div>
+
+取第一式的正根，就能从给定状态和对手动作算出自己的高斯响应。即使漂移里没有两人的动作乘积，均值里仍含有对手动作，因而出现混合导数 <span markdown="0">\(B_i\ell_i'(\bar a_j)\)</span>。原文给定参数下，两人的熵权重均为 1 时，相容性偏差约为 0.8049。把 <span markdown="0">\(\gamma_2/\gamma_1\)</span> 调到约 4.0745，两项经过熵权重缩放的混合导数相等，此时二元高斯恰好实现双方的条件响应。[Liu，第 8 节，式（42）–（47）及表 1](https://arxiv.org/html/2607.19928v3#S8.SS1)
 
 ### 怎样从轨迹学到条件响应？
 
@@ -184,24 +394,24 @@ Liu 所用的小写 <span markdown="0">\(q\)</span> 是单位时间的动作评�
 \begin{aligned}
 q_i^* &= (\partial_t-\beta_i)v_i+H_i,\\
 \int e^{q_i^*/\gamma_i}\,da_i &= 1,\\
-\pi_i(a_i\mid b) &= e^{q_i^*/\gamma_i}.
+\pi_i(a_i\mid\bar a_{-i}) &= e^{q_i^*/\gamma_i}.
 \end{aligned}
 \]
 </div>
 
-固定一次实验的 <span markdown="0">\(b\)</span>，让玩家 <span markdown="0">\(i\)</span> 按具有全支持的行为策略在时间网格取样，并在每个小区间内保持该动作。记 <span markdown="0">\(a_s\)</span> 为实际动作，<span markdown="0">\(f_{i,s}=f_i(s,X_s,a_s)\)</span>。在论文的正则性与可积条件下，对折现价值应用 Itô 公式可得到鞅
+回到有限时域问题。固定一次实验的对手动作 <span markdown="0">\(\bar a_{-i}\)</span>，让玩家 <span markdown="0">\(i\)</span> 按具有全支持的行为策略在时间网格取样，并在每个小区间内保持抽到的动作。此时观察的是这些实际动作驱动的状态轨迹。记 <span markdown="0">\(a_s\)</span> 为玩家 <span markdown="0">\(i\)</span> 的实际动作，<span markdown="0">\(f_{i,s}=f_i(s,X_s,a_s)\)</span>。在论文的正则性与可积条件下，对折现价值应用 Itô 公式可得到鞅
 
 <div class="study-equation">
 \[
-e^{-\beta_i s}v_i(s,X_s;b)
+e^{-\beta_i s}v_i(s,X_s;\bar a_{-i})
 +\int_t^s e^{-\beta_i r}
- \bigl[f_{i,r}-q_i^*(r,X_r,a_r,b)\bigr]\,dr .
+ \bigl[f_{i,r}-q_i^*(r,X_r,a_r,\bar a_{-i})\bigr]\,dr .
 \]
 </div>
 
-因此，正确的 <span markdown="0">\((v_i,q_i^*)\)</span> 应让每段经修正的价值增量条件均值为零。具体地，只要存在同一全支持行为策略，使该鞅条件对每个初值、每个冻结动作和每个时间网格都成立，再结合终值与指数归一化，就能识别最优解。不同轨迹可选不同 <span markdown="0">\(b\)</span>，同一条轨迹上用于评估的 <span markdown="0">\(b\)</span> 必须保持固定。换回 Wang 等的大写 <span markdown="0">\(Q\)</span>，其基线上有 <span markdown="0">\(Q_i^K(x,Kx)=V_i^K(x)\)</span>。这里的小写 <span markdown="0">\(q_i^*\)</span> 则通过指数归一化确定条件密度。这两种规范化决定了从观测数据中究竟要估计什么。[Liu，命题 26、定理 27](https://arxiv.org/html/2607.19928v3#S6.SS4) · [采样方法](https://arxiv.org/html/2607.19928v3#S7.SS2)
+因此，正确的 <span markdown="0">\((v_i,q_i^*)\)</span> 应让每段经修正的价值增量条件均值为零。具体地，只要存在同一全支持行为策略，使该鞅条件对每个初值、每个冻结动作和每个时间网格都成立，再结合终值与指数归一化，就能识别最优解。不同轨迹可选不同的 <span markdown="0">\(\bar a_{-i}\)</span>，以观察条件响应怎样随对手动作改变。换回 Wang 等的大写 <span markdown="0">\(Q\)</span>，其基线上有 <span markdown="0">\(Q_i^K(x,Kx)=V_i^K(x)\)</span>，而这里的小写 <span markdown="0">\(q_i^*\)</span> 通过指数归一化确定动作的条件密度。[Liu，命题 26、定理 27](https://arxiv.org/html/2607.19928v3#S6.SS4) · [采样方法](https://arxiv.org/html/2607.19928v3#S7.SS2)
 
-再回到开头的 <span markdown="0">\(u_2=-X\)</span>。要论证玩家 1 面对这个反馈规则时无法从偏离获益，需要比较偏离后整条状态轨迹上的成本，第一篇的配方恒等式正好给出这个结论。若数据记录的是“把 <span markdown="0">\(u_2\)</span> 固定在 −1 时，玩家 1 怎样应对”，它可以识别第二篇的条件响应。即使两边的条件响应恰能拼成联合分布，这批数据回答的仍是冻结实验中的问题。读一项博弈学习结果时，把**偏离后的对手行为、采样时的对手行为、定理刻画的解**逐一对上，才知道一条收敛曲线说明了什么。
+再回到开头的 <span markdown="0">\(u_2=-X\)</span>。面对这个反馈规则时，玩家 1 今天的动作会通过明天的状态改变对手明天的动作，检验闭环 Nash 必须计入这条影响。若实验把 <span markdown="0">\(u_2\)</span> 始终固定在 −1，玩家 1 学到的是给定这个数值的最优响应。改变冻结值，可以估计响应随对手动作变化的规律。即使对两位玩家都完成了这一步，仍须检验两族条件密度能否来自同一个联合分布。这个额外的一致性问题，正是由单人学习走到多人同时决策时出现的。
 
 ## 延伸阅读
 
