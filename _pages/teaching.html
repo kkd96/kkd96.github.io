@@ -63,9 +63,26 @@ sessions:
 ---
 
 <section class="teaching-course" lang="zh-CN" aria-labelledby="probability-2026">
-  <p class="teaching-term">2026 年秋季学期</p>
-  <h2 id="probability-2026">概率论与数理统计</h2>
-  <p class="teaching-staff"><span>任课教师　温家强</span><span>助教　丁凯</span></p>
+  <header class="teaching-overview">
+    <div class="teaching-heading">
+      <p class="teaching-term">2026 年秋季学期</p>
+      <h2 id="probability-2026">概率论与数理统计</h2>
+      <dl class="teaching-staff">
+        <div><dt>任课教师</dt><dd>温家强</dd></div>
+        <div><dt>助教</dt><dd>丁凯</dd></div>
+      </dl>
+    </div>
+    <dl class="teaching-meeting">
+      <div>
+        <dt>习题课时间</dt>
+        <dd>每周二 <span class="teaching-hours"><time datetime="19:00">19:00</time>–<time datetime="21:00">21:00</time></span></dd>
+      </div>
+      <div>
+        <dt>上课地点</dt>
+        <dd>智华楼 102 室</dd>
+      </div>
+    </dl>
+  </header>
 
   <table class="teaching-materials">
     <caption>习题课资料 <span>（PDF）</span></caption>
@@ -99,10 +116,56 @@ sessions:
 </section>
 
 <style>
-  .teaching-course { max-width: 48rem; }
-  .teaching-course .teaching-term { margin: 1.8rem 0 .25rem; font-size: .85em; }
-  .teaching-course h2 { margin: 0 0 .5rem; }
-  .teaching-staff { display: flex; flex-wrap: wrap; gap: .25em 1.5em; }
+  .teaching-course {
+    --teaching-accent: #286361;
+    --teaching-wash: #f0f6f5;
+    max-width: 48rem;
+  }
+  html[data-theme="dark"] .teaching-course {
+    --teaching-accent: #a7d8d1;
+    --teaching-wash: #283938;
+  }
+  .teaching-overview {
+    --inset: clamp(1rem, 3vw, 1.65rem);
+    margin-top: 1rem;
+    overflow: hidden;
+    border: 1px solid var(--global-border-color);
+    border-radius: .5rem;
+  }
+  .teaching-heading { padding: 1.15rem var(--inset) 1rem; }
+  .teaching-term {
+    display: flex;
+    align-items: center;
+    gap: .6em;
+    margin: 0;
+    color: var(--teaching-accent);
+    font-size: .8em;
+    font-weight: 600;
+  }
+  .teaching-term::before { content: ""; width: 1.6em; height: 2px; background: currentColor; }
+  .teaching-heading h2 {
+    margin: .45rem 0 .7rem;
+    font-family: "Songti SC", "Noto Serif CJK SC", "SimSun", serif;
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    line-height: 1.25;
+  }
+  .teaching-overview dl, .teaching-overview dd { margin: 0; }
+  .teaching-overview dt { margin: 0; font-size: .85em; font-weight: normal; }
+  .teaching-staff, .teaching-staff > div { display: flex; align-items: baseline; }
+  .teaching-staff { flex-wrap: wrap; gap: .3rem 1.5rem; font-size: .9em; }
+  .teaching-staff > div { gap: .5em; }
+  .teaching-staff dd { font-weight: 600; }
+  .teaching-meeting {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem 2rem;
+    padding: .8rem var(--inset);
+    background: var(--teaching-wash);
+    border-top: 1px solid var(--global-border-color);
+  }
+  .teaching-meeting dt { color: var(--teaching-accent); font-weight: 600; }
+  .teaching-meeting dd { margin-top: .2em; font-weight: 600; }
+  .teaching-hours { white-space: nowrap; font-variant-numeric: tabular-nums; }
   .teaching-materials { margin-top: 1.75rem; line-height: 1.45; }
   .teaching-materials caption { margin-bottom: .65rem; font-size: 1.2em; font-weight: bold; text-align: left; }
   .teaching-materials caption span { font-size: .8em; font-weight: normal; }
