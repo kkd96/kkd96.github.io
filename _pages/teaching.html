@@ -3,10 +3,115 @@ layout: archive
 title: "Teaching"
 permalink: /teaching/
 author_profile: true
+asset_dir: /files/teaching/2026-fall-probability/
+sessions:
+  - number: 2
+    topic: 概率计算与条件概率
+    handouts:
+      - [课堂版, session-02-handout.pdf]
+      - [完整版, session-02-full-handout.pdf]
+    exercises:
+      - [Exercise 2, session-02-exercises.pdf]
+  - number: 3
+    topic: 独立性与离散随机变量
+    handouts:
+      - [课堂版, session-03-handout.pdf]
+      - [完整版, session-03-full-handout.pdf]
+    exercises:
+      - [Exercise 3, session-03-exercises.pdf]
+      - [§2.1–2.2 随机变量与分布, sections-2-1-to-2-2-exercises.pdf]
+  - number: 4
+    topic: 离散分布与连续随机变量
+    handouts:
+      - [习题课讲义, session-04-handout.pdf]
+  - number: 5
+    topic: 函数分布与二维联合分布
+    handouts:
+      - [习题课讲义, session-05-handout.pdf]
+    exercises:
+      - [条件密度练习, session-05-conditional-density.pdf]
+      - [提高练习, session-05-advanced.pdf]
+  - number: 6
+    topic: 独立性与条件分布
+    handouts:
+      - [习题课讲义, session-06-handout.pdf]
+    exercises:
+      - [提高练习, session-06-advanced.pdf]
+  - number: 7
+    topic: 随机变量函数与极值统计量
+    handouts:
+      - [习题课讲义, session-07-handout.pdf]
+      - [期中试卷讲评, session-07-midterm-handout.pdf]
+  - number: 8
+    topic: 期望、方差与标准差
+    handouts:
+      - [习题课讲义, session-08-handout.pdf]
+    exercises:
+      - [补充习题, session-08-exercises.pdf]
+  - number: 9
+    topic: 协方差与相关系数、大数定律、中心极限定理
+    handouts:
+      - [习题课讲义, session-09-handout.pdf]
+    exercises:
+      - [补充习题, session-09-exercises.pdf]
+  - number: 10
+    topic: 抽样分布
+    handouts:
+      - [习题课讲义, session-10-handout.pdf]
+    exercises:
+      - [补充习题, session-10-exercises.pdf]
 ---
 
-{% include base_path %}
+<section class="teaching-course" lang="zh-CN" aria-labelledby="probability-2026">
+  <p class="teaching-term">2026 年秋季学期</p>
+  <h2 id="probability-2026">概率论与数理统计</h2>
+  <p class="teaching-staff"><span>任课教师　温家强</span><span>助教　丁凯</span></p>
 
-{% for post in site.teaching reversed %}
-  {% include archive-single.html %}
-{% endfor %}
+  <table class="teaching-materials">
+    <caption>习题课资料 <span>（PDF）</span></caption>
+    <thead>
+      <tr>
+        <th scope="col">课次与主题</th>
+        <th scope="col">讲义 <span lang="en">Handout</span></th>
+        <th scope="col">补充习题（题目版）</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for session in page.sessions %}
+        <tr>
+          <th scope="row"><small>第 {{ session.number }} 次</small>{{ session.topic }}</th>
+          <td>
+            {% for resource in session.handouts %}
+              <a href="{{ page.asset_dir | append: resource[1] | relative_url }}" aria-label="第 {{ session.number }} 次习题课 {{ resource[0] }}（PDF）">{{ resource[0] }}</a>
+            {% endfor %}
+          </td>
+          <td>
+            {% for resource in session.exercises %}
+              <a href="{{ page.asset_dir | append: resource[1] | relative_url }}" aria-label="第 {{ session.number }} 次习题课 {{ resource[0] }}题目版（PDF）">{{ resource[0] }}</a>
+            {% else %}
+              <span aria-label="无单独题目版">—</span>
+            {% endfor %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<style>
+  .teaching-course { max-width: 48rem; }
+  .teaching-course .teaching-term { margin: 1.8rem 0 .25rem; font-size: .85em; }
+  .teaching-course h2 { margin: 0 0 .5rem; }
+  .teaching-staff { display: flex; flex-wrap: wrap; gap: .25em 1.5em; }
+  .teaching-materials { margin-top: 1.75rem; line-height: 1.45; }
+  .teaching-materials caption { margin-bottom: .65rem; font-size: 1.2em; font-weight: bold; text-align: left; }
+  .teaching-materials caption span { font-size: .8em; font-weight: normal; }
+  .teaching-materials th, .teaching-materials td { padding: .7em .65em; }
+  .teaching-materials tbody th { width: 43%; font-weight: normal; }
+  .teaching-materials small { display: block; margin-bottom: .15em; font-size: .82em; }
+  .teaching-materials a { display: block; width: fit-content; padding: .18em 0; }
+  @media (max-width: 36em) {
+    .teaching-materials th, .teaching-materials td { padding: .5em .35em; }
+    .teaching-materials tbody th { width: 38%; }
+  }
+</style>
