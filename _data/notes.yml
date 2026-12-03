@@ -44,6 +44,6 @@
   summary: 从 Poisson 过程与标记点过程出发，介绍含跳 Itô 公式和测度变换，并用它们建立资产价格与利率期限结构模型。随后通过鞅测度讨论市场完全性，以及跳跃风险对定价和对冲的影响。
   source_note:
     label: 参考讲义
-    text: 这份笔记依据帕多瓦大学 Wolfgang J. Runggaldier 的讲义《Jump-Diffusion models》整理。原讲义落款为 2002 年 11 月 11 日。
-    url: https://www.math.unipd.it/runggaldier/handbkrev_r.ps
-    link_label: 英文原稿（PS）
+    text: 这份笔记依据帕多瓦大学 Wolfgang J. Runggaldier 的讲义《Jump-Diffusion models》整理。
+    url: /files/notes/runggaldier-2002-jump-diffusion-models.pdf
+    link_label: 英文原稿（PDF）
