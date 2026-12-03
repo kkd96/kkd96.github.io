@@ -55,6 +55,8 @@ html[data-theme="dark"] #main.notes-index {
 .note-entry a:focus-visible { outline: 2px solid var(--note-link); outline-offset: 3px; }
 .note-meta { display: flex; align-items: baseline; gap: .55em; margin: .35rem 0 .65rem; color: var(--note-muted); font-size: .83rem; }
 .note-summary { margin: 0; font-size: .95rem; line-height: 1.75; }
+.note-source { margin: .65rem 0 0; padding-left: .75rem; border-left: 2px solid var(--global-border-color); font-size: .86rem; line-height: 1.7; }
+.note-source strong { margin-right: .35em; }
 .note-downloads { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem 1.2rem; margin-top: .7rem; font-size: .9rem; }
 .note-downloads a { display: inline-flex; align-items: center; gap: .35em; padding: .12em 0; font-weight: 600; }
 .note-companion { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: .15rem .5rem; }

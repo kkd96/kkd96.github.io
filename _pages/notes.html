@@ -25,6 +25,13 @@ description: 随机分析、随机控制与金融数学的读书笔记和专题�
         </h2>
         <p class="note-meta"><time datetime="{{ note.datetime }}">{{ note.date_label }}</time><span aria-hidden="true">·</span>{{ note.pages }} 页</p>
         <p class="note-summary">{{ note.summary }}</p>
+        {% if note.source_note %}
+          <p class="note-source">
+            <strong>{{ note.source_note.label }}</strong>
+            {{ note.source_note.text }}
+            <a href="{{ note.source_note.url | escape }}">{{ note.source_note.link_label }}</a>
+          </p>
+        {% endif %}
         <div class="note-downloads">
           <a href="{{ pdf_url }}" aria-label="阅读《{{ note.title }}》PDF"><i class="fas fa-file-pdf" aria-hidden="true"></i>阅读 PDF</a>
           {% if note.companion %}
