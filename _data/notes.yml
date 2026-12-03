@@ -20,6 +20,11 @@
   datetime: "2020-12-23"
   pages: 126
   summary: 前六章从布朗运动和随机积分入手，沿随机极大值原理与动态规划两条路线研究最优控制。后半部分讨论 HJB 方程的黏性解，以及倒向随机微分方程在最优停止和均值–方差投资组合选择中的应用。
+  source_note:
+    label: 原著作者
+    text: 这份笔记以 Huyên Pham 于 2009 年出版的《Continuous-time Stochastic Control and Optimization with Financial Applications》为主要参考。Pham 是法国巴黎综合理工学院应用数学中心（CMAP）教授。他与合作者研究过如何在资产预期收益率和相关性都存在不确定性时分散投资。
+    url: https://sites.google.com/site/phamxuanhuyen/
+    link_label: Huyên Pham 的个人主页
 
 - id: stochastic-analysis-control
   title: Stochastic Analysis and Stochastic Control
