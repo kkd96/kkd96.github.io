@@ -1,0 +1,40 @@
+---
+layout: default
+title: Notes
+permalink: /notes/
+description: 随机分析、随机控制与金融数学的读书笔记和专题讲义。
+---
+
+<link rel="stylesheet" href="{{ '/assets/css/notes.css' | relative_url }}">
+<main id="main" class="notes-index" lang="zh-CN">
+  <header class="notes-heading">
+    <h1 lang="en">Notes</h1>
+    <p>{{ page.description }}</p>
+  </header>
+
+  {% for note in site.data.notes %}
+    {% assign pdf_url = '/files/notes/' | append: note.id | append: '.pdf' | relative_url %}
+    {% assign cover_url = '/images/notes/' | append: note.id | append: '.webp' | relative_url %}
+    <article class="note-entry" aria-labelledby="note-{{ note.id }}">
+      <a class="note-cover" href="{{ pdf_url }}" aria-hidden="true" tabindex="-1">
+        <img src="{{ cover_url }}" alt="" {% unless forloop.first %}loading="lazy"{% endunless %}>
+      </a>
+      <div class="note-details">
+        <h2 id="note-{{ note.id }}"{% if note.title_lang %} lang="{{ note.title_lang }}"{% endif %}>
+          <a href="{{ pdf_url }}">{{ note.title }}</a>
+        </h2>
+        <p class="note-meta"><time datetime="{{ note.datetime }}">{{ note.date_label }}</time><span aria-hidden="true">·</span>{{ note.pages }} 页</p>
+        <p class="note-summary">{{ note.summary }}</p>
+        <div class="note-downloads">
+          <a href="{{ pdf_url }}" aria-label="阅读《{{ note.title }}》PDF"><i class="fas fa-file-pdf" aria-hidden="true"></i>阅读 PDF</a>
+          {% if note.companion %}
+            <span class="note-companion">
+              <a href="{{ '/files/notes/' | append: note.companion.file | relative_url }}"><i class="fas fa-file-pdf" aria-hidden="true"></i>{{ note.companion.label }}</a>
+              <small>{{ note.companion.detail }}</small>
+            </span>
+          {% endif %}
+        </div>
+      </div>
+    </article>
+  {% endfor %}
+</main>

@@ -1,0 +1,39 @@
+- id: arbitrage-theory
+  title: 连续时间套利理论
+  date_label: 2020 年 10 月 11 日
+  datetime: "2020-10-11"
+  pages: 173
+  summary: 阅读 Tomas Björk 的《Arbitrage Theory in Continuous Time》时整理的笔记。从二项式模型中的无套利价格出发，讨论连续时间市场中的鞅定价，再看这一方法如何用于外汇衍生品和障碍期权。第 11 章配套讲义展开了鞅表示定理和 Girsanov 测度变换。
+  companion:
+    file: arbitrage-ch11.pdf
+    label: 第 11 章讲义 PDF
+    detail: 32 页，2019 年 7 月生成
+
+- id: continuous-time-stochastic-control
+  title: 连续时间随机控制和优化
+  date_label: 2020 年 12 月 23 日
+  datetime: "2020-12-23"
+  pages: 126
+  summary: 前六章从布朗运动和随机积分入手，沿随机极大值原理与动态规划两条路线研究最优控制。后半部分讨论 HJB 方程的黏性解，以及倒向随机微分方程在最优停止和均值–方差投资组合选择中的应用。
+
+- id: stochastic-analysis-control
+  title: Stochastic Analysis and Stochastic Control
+  title_lang: en
+  date_label: 2021 年秋季
+  datetime: "2021"
+  pages: 73
+  summary: 东南大学时期的英文笔记。从随机微分方程转入不定线性二次控制，用配方法和 Riccati 方程讨论开环与闭环可解性。后续专题包括 Hawkes 过程驱动的均值–方差问题，以及时间不一致控制中的均衡策略。
+
+- id: t1
+  title: 布朗运动和随机积分
+  date_label: 2019 年 9 月 28 日
+  datetime: "2019-09-28"
+  pages: 24
+  summary: 一份随机分析入门讲义。从随机变量的可测性和随机过程讲起，介绍布朗运动，再引入对布朗运动的 Itô 积分。末尾附有习题。
+
+- id: jump-diffusion
+  title: 跳扩散模型
+  date_label: 2021 年 7 月 13 日
+  datetime: "2021-07-13"
+  pages: 123
+  summary: 从 Poisson 过程与标记点过程出发，介绍含跳 Itô 公式和测度变换，并用它们建立资产价格与利率期限结构模型。随后通过鞅测度讨论市场完全性，以及跳跃风险对定价和对冲的影响。
