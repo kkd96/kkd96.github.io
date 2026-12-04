@@ -2,7 +2,7 @@
 layout: archive
 title: "Teaching"
 permalink: /teaching/
-author_profile: true
+author_profile: false
 asset_dir: /files/teaching/2026-fall-probability/
 sessions:
   - number: 2
@@ -116,10 +116,16 @@ sessions:
 </section>
 
 <style>
+  #main > .archive {
+    float: none;
+    width: 100%;
+    max-width: 48rem;
+    margin-inline: auto;
+    padding-inline: 0;
+  }
   .teaching-course {
     --teaching-accent: #286361;
     --teaching-wash: #f0f6f5;
-    max-width: 48rem;
   }
   html[data-theme="dark"] .teaching-course {
     --teaching-accent: #a7d8d1;
