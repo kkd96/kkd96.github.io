@@ -11,6 +11,8 @@ I am Kai Ding (丁凯), a postdoctoral researcher in the Department of Mathemati
 
 [Curriculum vitae]({{ '/cv/' | relative_url }}) · [MathSciNet]({{ site.author.mathscinet }}) · [ResearchGate]({{ site.author.researchgate }})
 
+{% include academic-background.html %}
+
 ## Research Interests
 
 <ul>
@@ -18,8 +20,6 @@ I am Kai Ding (丁凯), a postdoctoral researcher in the Department of Mathemati
   <li>{{ interest.name | escape }}</li>
 {% endfor %}
 </ul>
-
-{% include academic-background.html %}
 
 ## Publications
 
