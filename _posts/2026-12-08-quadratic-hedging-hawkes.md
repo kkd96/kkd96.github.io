@@ -4,7 +4,7 @@ date: 2026-12-08 00:00:00 -0700
 lang: zh-CN
 permalink: /blog/quadratic-hedging-hawkes/
 categories: [blog]
-excerpt: "从一笔方差互换出发，用投影解释均方对冲与均值–方差投资的关系，再读两项 Hawkes 研究：静态加入一只期权能减少多少误差，粗糙模型的近似股票头寸又能否达到最优精度。"
+excerpt: "同一笔负债，超对冲需要多少资金，预算有限时又该保护哪些情形？从七种对冲准则和一个现金算例，读到指数效用博弈的两个极限，以及 Hawkes 市场中的方差互换与期权对冲。"
 author_profile: true
 read_time: false
 comments: false
@@ -13,14 +13,79 @@ related: false
 show_pagination: false
 ---
 
-卖出一笔方差互换，意味着到期按已实现方差与事先约定的固定水平之差结算，差额再乘以合约名义金额。假如股票先涨后跌，收盘恰好回到起点，两段波动仍会计入互换支付。交易员可以沿途调整股票头寸，也可以在期初买入一只看涨期权。怎样判断这只期权值不值得加入对冲组合？要看它能抵消多少**股票对冲以后剩下的误差**。
+一份合约到期要付多少钱，和卖方今天应当留多少钱，是两个问题。如果承诺无论哪种市场情形都能兑付，资金得足以覆盖最难对冲的情形。如果资金已经给定，则可以争取尽可能多的情形足额兑付，也可以优先压低金额最大的亏空。要比较几种“最优对冲”，先得说明允许哪一种误差。
 
-在有跳跃的市场，这一点尤其直观。交易员可以根据刚发生的价格跳跃调整下一刻的持仓，却只能用跳跃发生前已经持有的头寸应对这一跳。Callegaro 等人计算了静态期权在这种市场中能补上多少风险。Wang 与 Wang 换了一个问题：如果市场会记住很久以前的跳跃，用较易计算的记忆核生成股票头寸，实际交易还能做到多好？[MOR 论文](https://doi.org/10.1287/moor.2024.0804) · [Wang 与 Wang 的预印本](https://arxiv.org/abs/2609.08541v1)
+## 同一笔负债，七种对冲准则
+{: #hedging-criteria}
 
-## 给定一笔负债，怎样定义最好的对冲？
+以下从卖方角度出发。<span markdown="0">\(H\)</span> 是到期负债，<span markdown="0">\(S\)</span> 是贴现资产价格，<span markdown="0">\(x\)</span> 是初始现金，<span markdown="0">\(\vartheta\)</span> 是根据交易前信息选择的持仓。在表中采用自融资策略的各行，交易收益为 <span markdown="0">\(G_t(\vartheta)=\int_0^t\vartheta_s\,dS_s\)</span>，到期财富为 <span markdown="0">\(V_T=x+G_T(\vartheta)\)</span>。记 <span markdown="0">\(D=H-V_T\)</span>，所以 <span markdown="0">\(D>0\)</span> 表示短缺，<span markdown="0">\(D^+=\max(D,0)\)</span>。局部风险最小化另允许累计净投入 <span markdown="0">\(C_t\)</span> 随时间变化，因而使用 <span markdown="0">\(V_t=C_t+G_t(\vartheta)\)</span>。表中的策略均须满足相应模型的可容许性及可积性要求。在分位数与有效对冲两行，设 <span markdown="0">\(H\geq0\)</span>，预算上限为 <span markdown="0">\(b\)</span>，并要求财富过程非负。
+
+| 对冲准则 | 数学表述 | 评价什么 |
+|---|---|---|
+| 完全复制 | 求 <span markdown="0">\((x,\vartheta)\)</span> 使 <span markdown="0">\(V_T=H\)</span> 几乎必然成立 | 每种有概率意义的情形都恰好兑付。若能复制，无套利给出复制成本 |
+| 卖方超对冲 | <span markdown="0">\(\pi_{\rm sup}(H)=\inf\{x:\exists\,\vartheta,\ V_T\geq H\ \text{a.s.}\}\)</span> | 可以有盈余，要求到期足额覆盖。价格是满足保证所需的最低资金 |
+| 分位数对冲 | <span markdown="0">\(\sup_{0\leq x\leq b,\,\vartheta}\mathbb P(V_T\geq H)\)</span> | 同一预算下，哪种策略的兑付成功概率最高？也可反过来给定成功概率，求最低资金 |
+| 有效对冲（短缺损失） | <span markdown="0">\(\inf_{0\leq x\leq b,\,\vartheta}\mathbb E[\ell(D^+)]\)</span> | 指定递增损失函数 <span markdown="0">\(\ell\)</span>，取 <span markdown="0">\(\ell(0)=0\)</span>。短缺越大，损失越大，超额覆盖的损失为零 |
+| 全局均方对冲 | 固定 <span markdown="0">\(x\)</span>，求 <span markdown="0">\(\inf_\vartheta\mathbb E[D^2]\)</span>；若资金也可选，再对 <span markdown="0">\(x\)</span> 取下确界 | 自融资组合追踪支付。少付和多付同样金额，平方误差相同 |
+| 局部风险最小化 | 要求 <span markdown="0">\(V_T=H\)</span>，允许追加资金；用 <span markdown="0">\(R_t=\mathbb E[(C_T-C_t)^2\mid\mathcal F_t]\)</span> 衡量未来成本，比较局部策略扰动 | <span markdown="0">\(C_t=V_t-G_t(\vartheta)\)</span> 是截至 <span markdown="0">\(t\)</span> 的累计净投入。需要控制的是今后还要追加多少资金 |
+| 指数效用对冲 | 固定 <span markdown="0">\(x\)</span>，求 <span markdown="0">\(u_H(x)=\sup_\vartheta\mathbb E[-e^{-\alpha(V_T-H)}]\)</span>，<span markdown="0">\(\alpha>0\)</span> | 按卖方的风险厌恶系数权衡净财富。无差异卖价 <span markdown="0">\(p\)</span> 满足 <span markdown="0">\(u_H(x+p)=u_0(x)\)</span> |
+
+**一笔只有两种结果的赔付。** 设市场中只能持有零利率现金，<span markdown="0">\(H\)</span> 以 1% 的概率等于 100，其余时候为 0。完全复制无解；超对冲需要 100。若预算为 1，持有 1 的兑付成功率已经达到 99%，但一旦出险仍短缺 99，期望短缺为 0.99。把预算从 1 增至 2，成功率仍是 99%，期望短缺却降到 0.98。若让交易员自己选现金以最小化均方误差，答案恰是 <span markdown="0">\(x=\mathbb E[H]=1\)</span>，最小平方误差为 <span markdown="0">\(\operatorname{Var}(H)=99\)</span>。这里 0.99 的单位是货币，99 的单位是货币的平方。
+
+同一个例子还可以算出效用无差异卖价。对没有其他交易机会的卖方，<span markdown="0">\(u_H(x+p)=u_0(x)\)</span> 给出
+
+<div class="study-equation">
+\[
+p_\alpha=\frac{1}{\alpha}\log\!\left(0.99+0.01e^{100\alpha}\right).
+\]
+</div>
+
+当 <span markdown="0">\(\alpha\downarrow0\)</span> 时，价格趋于平均赔付 1。当 <span markdown="0">\(\alpha\uparrow\infty\)</span> 时，价格趋于保证兑付所需的 100。这个例子只需计算两个状态。在有动态交易、又有其他投资者参与竞争的市场，价格和持仓各自怎样收敛，就成了下面这篇预印本研究的问题。
+
+### 经典文献分别解决了哪一步？
+
+**何时股票足以复制期权。** 在 Black–Scholes 的单一布朗风险模型中，连续调整股票数量并配以银行账户，就能复制欧式看涨期权。持股数取期权价值对股价的导数 Delta，复制成本给出无套利价格。一旦市场里还有独立而无法交易的风险源，支付能否复制就要针对这笔负债重新判断。[Black 与 Scholes（1973）](https://doi.org/10.1086/260062)
+
+**保证兑付需要多少资金。** El Karoui 与 Quenez（1995）把不完备市场中的卖方价格上界与支配支付所需的最小资本联系起来。Kramkov（1996）用可选分解得到更一般的超对冲结果。例如在贴现价格局部有界、等价局部鞅测度集合 <span markdown="0">\(\mathcal M_e\)</span> 非空、负债有界且非负的无摩擦模型中，<span markdown="0">\(\pi_{\rm sup}(H)=\sup_{Q\in\mathcal M_e}\mathbb E^Q[H]\)</span>。直觉是任何可容许的覆盖组合，其初资都须高于或等于每个此类测度下的支付期望；分解定理给出反向不等式和覆盖策略。[El Karoui 与 Quenez（1995）](https://doi.org/10.1137/S0363012992232579) · [Kramkov（1996）](https://www.math.cmu.edu/~kramkov/publications/PTRF_96.pdf)
+
+**预算不够时，优先保护哪些情形。** Föllmer 与 Leukert（1999）在完备市场中把最大化成功概率化为一个 Neyman–Pearson 检验：综合真实概率和复制成本，选取预算能够覆盖的成功事件，再复制该事件上的支付。两人随后研究短缺金额，在给定损失函数和预算下确定一项调整后的支付，再为它建立对冲。比如取 <span markdown="0">\(\ell(z)=z^2\)</span>，只惩罚短缺一侧的平方；表中的全局均方准则还会惩罚盈余。[分位数对冲（1999）](https://doi.org/10.1007/s007800050062) · [有效对冲（2000）](https://doi.org/10.1007/s007800050008)
+
+**二次准则为什么有两种。** Föllmer 与 Sondermann（1986）在鞅模型中，通过正交分解找出使剩余成本风险最小的策略。允许调整资金，才能在有不可交易风险时仍要求 <span markdown="0">\(V_T=H\)</span>。在带漂移模型的局部理论中，在相应结构和可积性条件下，Föllmer–Schweizer 分解使最优成本的鞅部分与价格的鞅部分强正交。全局均方对冲则固定自融资规则，将全部交易误差留到终点计算。后文的两篇 Hawkes 论文采用这个全局准则。[Föllmer 与 Sondermann（1986）](https://www2.mathematik.hu-berlin.de/~foellmer/papers/Foellmer_Sondermann.pdf) · [Pham（2000）](https://doi.org/10.1007/s001860050091)
+
+## 风险厌恶如何连接超对冲和二次对冲？
+{: #risk-aversion}
+
+Mania 与 Schweizer（2005）在连续滤过的半鞅市场中研究单个投资者，借助二次倒向随机微分方程刻画指数效用无差异价格，并研究风险厌恶趋于零或无穷时价格与对冲策略的极限。Becherer、Hesse 与 Tangpi（2026）把问题推进到均值场博弈：若卖方还在意自己的业绩相对同行如何，她为新负债多留的资金、多做的交易，会趋向哪一种对冲？[Mania 与 Schweizer（2005）](https://doi.org/10.1214/105051605000000395) · [Becherer、Hesse 与 Tangpi，预印本 v1](https://arxiv.org/abs/2612.00558v1)
+
+在这篇预印本的布朗市场中，负债同时暴露于共同风险和个体风险。给定同行业绩 <span markdown="0">\(F\)</span>，投资者面对的调整后负债是 <span markdown="0">\(\xi+\rho F\)</span>，其中 <span markdown="0">\(\rho\)</span> 衡量她在意相对业绩的程度。对冲博弈里的 <span markdown="0">\(F\)</span> 要等于均衡交易收益在公共信息下的条件期望。写 <span markdown="0">\(G_{t,T}(\vartheta)=G_T(\vartheta)-G_t(\vartheta)\)</span>，两种极限博弈在每个时点 <span markdown="0">\(t\)</span> 分别求
+
+<div class="study-equation">
+\[
+\begin{aligned}
+X_t^{\rm sup}
+&=\operatorname*{ess\,inf}\{x_t:\exists\,\vartheta,
+     x_t+G_{t,T}(\vartheta)\geq\xi+\rho F\ \text{a.s.}\},\\
+(X_t^{(2)},\vartheta^{(2)})&\in
+\operatorname*{arg\,min}_{x_t,\,\vartheta}
+\mathbb E^Q\!\left[(x_t+G_{t,T}(\vartheta)-\xi-\rho F)^2
+                  \mid\mathcal F_t\right].
+\end{aligned}
+\]
+</div>
+
+当前资本 <span markdown="0">\(x_t\)</span> 可依当时的信息选择。两行的 <span markdown="0">\(F\)</span> 都要用各自博弈的均衡策略重新计算。作者在真实测度 <span markdown="0">\(P\)</span> 下计算同行平均，在文中指定的等价鞅测度 <span markdown="0">\(Q\)</span> 下计算条件均方误差；指数效用博弈的同行基准还计入初始禀赋。在论文的有界负债、有界竞争权重及 <span markdown="0">\(\mathbb E^P[\rho]\ne1\)</span> 等假设下，三种博弈各有唯一均衡。[原文定义 2.4、2.6、2.8 与定理 2.5、2.7、2.9](https://arxiv.org/html/2612.00558v1#S2.SS3)
+
+作者比较承接负债和没有这笔负债时的两个指数效用均衡。**补偿资本**是让最优相对效用保持一致需要补入的钱，**额外持仓**是两种均衡持仓之差。论文用风险暴露 <span markdown="0">\(\theta=\Sigma^\top\vartheta\)</span> 报告持仓收敛，其中 <span markdown="0">\(\Sigma=\operatorname{diag}(S)\sigma\)</span>，<span markdown="0">\(\sigma\)</span> 为收益波动率矩阵。对确定的风险厌恶系数 <span markdown="0">\(\alpha\)</span>，有两个不同的极限。
+
+- 当 <span markdown="0">\(\alpha_n\uparrow\infty\)</span>，补偿资本在每个固定时点弱收敛到均值场超对冲价格，额外持仓在 <span markdown="0">\(L^p(P\otimes dt)\)</span> 中强收敛到超对冲持仓（<span markdown="0">\(0\lt p\lt 2\)</span>）。[定理 2.10](https://arxiv.org/html/2612.00558v1#S2.SS3)
+- 当 <span markdown="0">\(\alpha\downarrow0\)</span>，补偿资本和额外持仓分别趋于均值场二次对冲价格和持仓。定理给出 <span markdown="0">\(O(\alpha)\)</span> 的误差界，分别以资本过程的 <span markdown="0">\(\mathbb S^p\)</span> 范数与持仓的 BMO 范数衡量。即使投资者在没有负债时也愿意持有风险资产，这个结论仍准确描述了她为新增负债做的那部分交易。[定理 2.12、式 (2.7)–(2.8)](https://arxiv.org/html/2612.00558v1#S2.SS3)
+
+接下来回到跳跃市场中的单个交易员。卖出方差互换，要按已实现方差与约定水平的差额结算；股票先涨后跌，即使最终回到原价，两段波动仍计入支付。交易员只能用跳前已有的持仓应对这一跳。选定均方误差作为准则后，才可以量化静态加入一只期权能减少多少风险，以及粗糙模型算出的近似股票持仓在原市场中表现如何。[Callegaro 等的 MOR 论文](https://doi.org/10.1287/moor.2024.0804) · [Wang 与 Wang 的预印本](https://arxiv.org/abs/2609.08541v1)
+
+## 股票能解释多少支付？用正交投影求均方对冲
 {: #definition}
 
-设 <span markdown="0">\(H\)</span> 是到期时需支付的随机金额，<span markdown="0">\(S\)</span> 是贴现后的可交易资产价格，<span markdown="0">\(x\)</span> 是初始现金。所有金额采用同一计价单位。在选定的概率测度下设 <span markdown="0">\(H\)</span> 平方可积。用可预测策略 <span markdown="0">\(\vartheta\)</span> 自融资交易，累计收益记作 <span markdown="0">\(G_T(\vartheta)=\int_0^T\vartheta_t\,dS_t\)</span>。给定初始现金的**全局均方对冲**问题是
+把视角收回到一笔平方可积的负债 <span markdown="0">\(H\)</span>。资金 <span markdown="0">\(x\)</span> 给定后，最优头寸能把支付与自融资财富之间的差距缩小到
 
 <div class="study-equation">
 \[
@@ -29,7 +94,7 @@ v_H(x)=\inf_{\vartheta\in\mathcal A}
 \]
 </div>
 
-<span markdown="0">\(\mathcal A\)</span> 指市场允许的策略，这里取能产生平方可积收益的可容许策略。在下文的单只股票鞅模型中，具体要求 <span markdown="0">\(\mathbb E^Q\int_0^T\vartheta_t^2\,d\langle S\rangle_t<\infty\)</span>，从而累计收益是平方可积鞅。平方使少付和多付同样计入误差，也使一次大的偏差比几次小偏差受到更重的惩罚。在可达收益构成闭线性子空间时，最优收益就是 <span markdown="0">\(H-x\)</span> 在该空间上的正交投影。最小值为零意味着以资金 <span markdown="0">\(x\)</span> 可以几乎必然地复制到期支付。若初资也能选择，再对 <span markdown="0">\(x\)</span> 取最小值，得到资金和头寸都已最优时的残余风险。二次对冲还包括另一种经典准则，即逐时最小化未来追加成本的条件风险；下文均采用上面的终端准则。[Pham（2000），连续时间二次对冲综述](https://doi.org/10.1007/s001860050091)
+<span markdown="0">\(\mathcal A\)</span> 指市场允许的策略，这里取能产生平方可积收益的可容许策略。在下文的单只股票鞅模型中，具体要求 <span markdown="0">\(\mathbb E^Q\int_0^T\vartheta_t^2\,d\langle S\rangle_t<\infty\)</span>，从而累计收益是平方可积鞅。平方使少付和多付同样计入误差，也使一次大的偏差比几次小偏差受到更重的惩罚。在可达收益构成闭线性子空间时，最优收益就是 <span markdown="0">\(H-x\)</span> 在该空间上的正交投影。最小值为零意味着以资金 <span markdown="0">\(x\)</span> 可以几乎必然地复制到期支付。若初资也能选择，再对 <span markdown="0">\(x\)</span> 取最小值，得到资金和头寸都已最优时的残余风险。[Pham（2000），连续时间二次对冲综述](https://doi.org/10.1007/s001860050091)
 
 两篇 Hawkes 对冲论文都在各自的风险中性测度 <span markdown="0">\(Q\)</span> 下工作，并保证贴现股票是平方可积鞅。假设初始信息平凡。令 <span markdown="0">\(M_t=\mathbb E^Q[H\mid\mathcal F_t]\)</span>，Galtchouk–Kunita–Watanabe（GKW）分解给出
 
