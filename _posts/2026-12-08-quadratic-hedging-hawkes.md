@@ -235,3 +235,5 @@ Yingli Wang 与 Xiaoyu Wang 考虑欧式看涨期权 <span markdown="0">\(H=(S_T
 回到最初的问题。要判断是否值得多买一只期权，可以像 MOR 论文那样检查它与负债在股票对冲后的残差协方差。要判断一个更容易计算的头寸能否实际使用，可以像 Wang 与 Wang 那样，把它放回原股票、用同一笔负债结算，衡量它比最优对冲多付了多少误差。两种计算都从同一个平方损失出发，一种改变可交易的工具，另一种衡量使用近似策略的代价。
 
 **两篇主文献的版本**　Callegaro 等的 *Semistatic Variance-Optimal Hedging with Self-Exciting Jumps* 于 2024 年投稿，2025 年 9 月 15 日在线发表，正式刊于 2026 年 *Mathematics of Operations Research* 51(3), 2495–2524。Wang 与 Wang 的 *Variance-Optimal Hedging in the Rough Hawkes–Heston Model* 此处采用 2026 年 9 月 8 日提交的 arXiv v1。[MOR 卷期目录](https://pubsonline.informs.org/toc/moor/51/3) · [arXiv 版本记录](https://arxiv.org/abs/2609.08541v1)
+
+如果行动本身会改变下一次出险的概率，对冲之外还可以做预防。续篇比较投保人的预防、再保险与市场对冲，并核对两篇 SICON 论文的强度模型和指数矩条件。[续篇《一次索赔之后，预防还有多大价值？Hawkes 控制与金融保险》](/blog/hawkes-control-insurance/)
