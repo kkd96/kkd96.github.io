@@ -1,10 +1,10 @@
 ---
-title: "从价值函数到伴随过程：连续时间强化学习怎样改进控制与停时？"
+title: "用随机最大值原理做连续时间强化学习，和动态规划有什么不同？"
 date: 2026-12-08 00:00:00 +0000
 lang: zh-CN
 permalink: /blog/stochastic-maximum-principle-rl/
 categories: [blog]
-excerpt: "从固定策略的评价 PDE 和最优价值的 HJB 出发，对照确定性策略梯度、随机策略梯度与 SMP 梯度。结合 Bo、Huang 与 Wang 的两篇预印本，推导总成本的动作变分、停止差，以及从强度恢复布朗停时的方法。"
+excerpt: "同一个确定性策略梯度，可以先学优势率再求导，也可以用整条轨迹的总成本直接学动作的边际影响。对读 Bo、Huang 与 Wang 的两篇论文，看这两种做法各需什么数据，以及为什么在最优停止中，一个停止差就能比较两条策略。"
 author_profile: true
 read_time: false
 comments: false
@@ -13,11 +13,15 @@ related: false
 show_pagination: false
 ---
 
-假设同一个控制器可以跑许多次。每次你都看得到状态和动作，直到实验结束才拿到一笔总成本。你想知道下午两点的动作应该调大还是调小。总成本把整个下午的影响加在了一起，怎样单独辨认两点那一步的贡献？再换一个实验：在美式期权到期以前，你每天都能看到价格和立即行权的收益。你这次要学的是何时结束整条轨迹。两种实验都在问“改变决策会怎样”，可用来回答它的数据却不同。
+假设你能反复运行同一个控制器，记录每一刻的状态和动作，但每次实验结束时只收到一笔总成本。你想知道，下午两点起的十分钟里，把控制量调高一点，总成本会增加还是减少？
 
-Lijun Bo、Yijie Huang 和 Jingfei Wang 的两篇预印本给出了两种答案。两篇都从随机最大值原理（SMP）出发。连续控制篇从**动作扰动对总成本的一阶影响**识别 Hamiltonian 的动作梯度，再更新确定性反馈。最优停止篇把“现在停”改写为“提高此刻的停止强度”，由此得到新旧策略之间的**精确收益差**。下文按两篇本地 PDF 的 v2 版本解读，分别采用原文的成本最小化和收益最大化约定。[连续控制篇，2026 年 10 月 9 日 v2](https://arxiv.org/abs/2609.38745v2) · [最优停止篇，2026 年 11 月 30 日 v2](https://arxiv.org/abs/2611.36085v2)
+先想清楚十分钟以后怎么办。可以继续执行原来记录的动作序列，也可以让原来的反馈规则读取变化后的状态，重新决定接下来的动作。即使扰动的时段和幅度完全相同，**这两次实验测到的边际成本也可能不同**。
 
-[评价 PDE 与最优 HJB](#dpp) · [随机策略梯度](#score-gradient) · [SMP 梯度](#smp) · [怎样从总成本学习](#learning-control) · [从停时到强度](#intensity) · [停止差与策略迭代](#improvement) · [还原布朗停时](#brownian) · [三种梯度对照](#comparison)
+这正是用随机最大值原理（SMP）和动态规划原理（DPP）推导策略梯度时，最容易混淆的地方。DPP 从当前策略的延续价值出发，把未来反馈的反应算进今天的动作价值。SMP 先计算已施加的动作发生微小变化时，总成本怎样变化，再沿着反馈规则追踪所有后续动作的变化。对同一个确定性策略，两条路线最后给出**相同的期望策略梯度**。
+
+Lijun Bo、Yijie Huang 和 Jingfei Wang 的两篇论文把这个区别转化成了学习算法。连续控制篇直接用扰动前后的总成本学习 Hamiltonian 的动作梯度，省去了对拟合出的优势率再求导的步骤，代价是要做额外实验。最优停止篇有更强的结构。调整停止强度只改变一条轨迹继续存活的概率，因而可以在同一批完整路径上，用一个标量**停止差**比较两种策略的全部收益。下文沿用第一篇最小化成本、第二篇最大化收益的约定。[连续控制篇，v2](https://arxiv.org/abs/2609.38745v2) · [最优停止篇，v2](https://arxiv.org/abs/2611.36085v2)
+
+[评价 PDE 与最优 HJB](#dpp) · [随机策略梯度](#score-gradient) · [SMP 梯度](#smp) · [十分钟扰动实验](#two-experiments) · [怎样从总成本学习](#learning-control) · [直接学梯度的优势](#gradient-error) · [从停时到强度](#intensity) · [停止差与优势率](#gap-as-slope) · [还原布朗停时](#brownian) · [三种梯度对照](#comparison)
 
 ## 一、从动态规划出发，一次短暂的偏离值多少？
 {: #dpp}
@@ -60,7 +64,7 @@ Lijun Bo、Yijie Huang 和 Jingfei Wang 的两篇预印本给出了两种答案�
 \]
 </div>
 
-因此负的优势率表示这一小段偏离能够节省成本。《连续时间强化学习讲义》第 2.3、2.5 节把两种问题分开。**评价**时，未来的动作已由当前反馈 <span markdown="0">\(u^\psi\)</span> 指定；**优化**时，未来每个时刻遇到每个状态，都还可以重新选择动作。在经典解的正则性下，动态规划原理（DPP）分别给出
+优势率为负，说明这段偏离能在一阶近似下节省成本。沿用《连续时间强化学习讲义》第 2.3、2.5 节的区分，**评价**时，未来的动作由当前反馈 <span markdown="0">\(u^\psi\)</span> 指定。**优化**时，在每个时刻和状态都可以重新选择动作。若相应的价值函数足够光滑，动态规划原理分别给出
 
 <div class="study-equation">
 \[
@@ -166,12 +170,14 @@ Lijun Bo、Yijie Huang 和 Jingfei Wang 的两篇预印本给出了两种答案�
 \]
 </div>
 
-最后一行和确定性梯度一样来自 Feynman–Kac。两者的区别在被积项：移动一个确定动作，需要它附近的优势率**斜率**；改变一个动作的抽取概率，需要它的**得分乘以熵调整后的优势信号**。随机策略知道自己的密度，可以在样本上计算得分，再用小 <span markdown="0">\(q\)</span> 或奖励与价值增量估计收益信号。这里的“随机策略”指动作按分布抽取；无论动作是否随机，训练都可以用小批量轨迹估计梯度。两类无模型实现都可以直接利用概率表示，无须先在时空网格上数值求解最优 HJB。[Jia 与 Zhou，随机策略梯度的评价方程与轨迹表示](https://jmlr.org/papers/v23/21-1387.html) · [Jia 与 Zhou，小 q 的定义与鞅条件](https://jmlr.org/papers/v24/22-0755.html)
+两个梯度公式都来自 Feynman–Kac 表示。若要移动一个确定动作，就要知道优势率在这个动作附近的**斜率**。若要改变抽到某个动作的概率，就用策略的**得分函数**给熵调整后的收益信号加权。前者要有目标动作附近的信息，后者可以用已知密度计算得分，再以小 <span markdown="0">\(q\)</span> 或奖励与价值增量估计收益信号。[Jia 与 Zhou，随机策略梯度的评价方程与轨迹表示](https://jmlr.org/papers/v23/21-1387.html) · [Jia 与 Zhou，小 q 的定义与鞅条件](https://jmlr.org/papers/v24/22-0755.html)
+
+这里的“随机”指策略按分布抽取动作。确定性策略也可以用小批量随机轨迹训练。两类方法都可以用轨迹估计梯度，无须先数值求解最优 HJB。接下来回到第一篇的确定性反馈和成本最小化问题，看看 SMP 怎样从另一种实验中得到同一个梯度。
 
 ## 二、从随机最大值原理出发，动作的变化经过哪条路径？
 {: #smp}
 
-参数变动会同时改变反馈函数和喂给它的状态。令 <span markdown="0">\(S_t=\left.\partial_s X^{\psi+s e}_t\right|_{s=0}\)</span>。两条状态轨迹使用同一初值、同一布朗驱动。在基准轨迹上简记 <span markdown="0">\(u_x=D_xu^\psi(t,X_t)\)</span>。真正施加的动作的一阶变化为
+参数变化会改变反馈规则，也会改变规则下一次读到的状态。记 <span markdown="0">\(S_t=\left.\partial_s X^{\psi+s e}_t\right|_{s=0}\)</span>，其中两条状态轨迹使用同一初值、同一布朗驱动。沿基准轨迹简记 <span markdown="0">\(u_x=D_xu^\psi(t,X_t)\)</span>。实际动作的一阶变化为
 
 <div class="study-equation">
 \[
@@ -229,7 +235,21 @@ Lijun Bo、Yijie Huang 和 Jingfei Wang 的两篇预印本给出了两种答案�
 \]
 </div>
 
-与上一节对照，SMP 把动作对动力学的影响传给 <span markdown="0">\((Y,Z)\)</span>，并保留了反馈对状态变化的响应 <span markdown="0">\(u_x S_t\)</span>。单凭两个公式左边相等，不能把两种动作梯度逐点认成同一个量。[连续控制篇，引理 3.1、3.5，式 (10)、(31)](https://arxiv.org/pdf/2609.38745v2#page=12)
+把两个期望积分并排写出来，区别就集中在一对相互配套的量上。记 <span markdown="0">\(m_t=D_\psi u^\psi(t,X_t)[e]\)</span>，<span markdown="0">\(h_t=H_a(t,X_t,\alpha_t,Y_t,Z_t)\)</span>。连续控制篇的引理 3.5 给出
+
+<div class="study-equation">
+\[
+\begin{aligned}
+ DJ(\psi)[e]
+ &=\mathbb E\int_0^T\langle\nabla_a A^\psi(t,X_t,\alpha_t),m_t\rangle\,dt
+       &&\text{(DPP)}\\
+ &=\mathbb E\int_0^T\langle h_t,m_t+u_x S_t\rangle\,dt
+       &&\text{(SMP)} .
+\end{aligned}
+\]
+</div>
+
+第一行保持状态固定，考察反馈函数对参数的偏导。第二行跟踪实际动作的全部变化。如果直接把第一行的 <span markdown="0">\(\nabla_a A^\psi\)</span> 换成 <span markdown="0">\(h_t\)</span>，就漏掉了状态变化带来的反馈响应。[连续控制篇，引理 3.1、3.5，式 (10)、(31)](https://arxiv.org/pdf/2609.38745v2#page=12)
 
 ### 为什么伴随变量通常不等于价值的空间梯度？
 
@@ -247,9 +267,25 @@ Lijun Bo、Yijie Huang 和 Jingfei Wang 的两篇预印本给出了两种答案�
 \]
 </div>
 
-比较两条 BSDE，多出的驱动项正是未来反馈对状态的响应。第二行还用到了 Hessian 的对称性：对扩散项 <span markdown="0">\(\tfrac12\operatorname{tr}(\sigma\sigma^\top V_{xx})\)</span> 求动作导数时，两项各给出同一个半份。DPP 把反馈效应吸收进闭环价值导数，SMP 的开环伴随则与完整的 <span markdown="0">\(v_t\)</span> 配对。原文式 (31) 等同的是**两个期望积分**。[连续控制篇，第 12–13 页及附录 B 的式 (65)–(66)](https://arxiv.org/pdf/2609.38745v2#page=12)
+第二行把扩散的影响也算进了动作偏导。对 <span markdown="0">\(\tfrac12\operatorname{tr}(\sigma\sigma^\top V_{xx})\)</span> 求导，乘积法则产生两项，Hessian 的对称性使两项相等，正好消去系数 <span markdown="0">\(1/2\)</span>。再看第一行，闭环伴随的驱动多出 <span markdown="0">\(u_x^\top H_a\)</span>。这项记录了状态变化如何影响未来的动作。若反馈与状态无关，<span markdown="0">\(u_x=0\)</span>，两条伴随方程在相同终值下重合。一般反馈下，两种表示把这部分影响放在了不同的位置。[连续控制篇，第 12–13 页及附录 B 的式 (65)–(66)](https://arxiv.org/pdf/2609.38745v2#page=12)
 
-**例 1（同一个梯度，两条不同的被积函数）。** 取 <span markdown="0">\(dX_t=a_t\,dt+dW_t\)</span>，<span markdown="0">\(u^\psi(t,x)=x+\psi\)</span>，<span markdown="0">\(f=0\)</span>，<span markdown="0">\(g(x)=x\)</span>，初值 <span markdown="0">\(X_0=x_0\)</span>。这个例子只考察 <span markdown="0">\(\psi\in[-1,1]\)</span> 内点上的梯度。沿参数方向 <span markdown="0">\(e=1\)</span>，<span markdown="0">\(S'_t=S_t+1\)</span> 且 <span markdown="0">\(S_0=0\)</span>，故 <span markdown="0">\(v_t=e^t\)</span>。开环伴随为 <span markdown="0">\(Y_t=1,Z_t=0\)</span>，从而 <span markdown="0">\(H_a=1\)</span>。用闭环动力学直接取期望则有
+### 例 1　同样扰动十分钟，为什么测到两个数？
+{: #two-experiments}
+
+取 <span markdown="0">\(dX_t=a_t\,dt+dW_t\)</span>，反馈 <span markdown="0">\(u^\psi(t,x)=x+\psi\)</span>，只在终点收取成本 <span markdown="0">\(g(X_T)=X_T\)</span>。固定初值 <span markdown="0">\(x_0\)</span> 和同一条布朗路径，考察 <span markdown="0">\(\psi\in[-1,1]\)</span> 的内点。把下午两点开始的十分钟记为 <span markdown="0">\(I=[s,s+h]\)</span>。两次实验都在这个窗口额外施加 <span markdown="0">\(\varepsilon\)</span>，记扰动轨迹与原轨迹之差为 <span markdown="0">\(D_t\)</span>。
+
+**实验 A，扰动已记录的动作。** 在原有动作过程 <span markdown="0">\(\alpha_t\)</span> 上加 <span markdown="0">\(\varepsilon\mathbf 1_I(t)\)</span>，窗口结束后照原序列执行。两条状态方程相减，噪声消去，得到 <span markdown="0">\(dD_t=\varepsilon\mathbf 1_I(t)\,dt\)</span>。终端成本增加 <span markdown="0">\(\varepsilon h\)</span>，所以单位时间、单位扰动的边际成本为 <span markdown="0">\(1\)</span>。这正是开环伴随 <span markdown="0">\(Y_t=1,\ Z_t=0\)</span> 给出的 <span markdown="0">\(H_a=1\)</span>。
+
+**实验 B，扰动反馈规则。** 控制器始终读取新状态，只在窗口内额外加 <span markdown="0">\(\varepsilon\)</span>。此时动作差为 <span markdown="0">\(D_t+\varepsilon\mathbf 1_I(t)\)</span>，所以
+
+<div class="study-equation">
+\[
+ \dot D_t=D_t+\varepsilon\mathbf 1_I(t),\quad D_0=0,\qquad
+ D_T=\varepsilon\int_s^{s+h}e^{T-r}\,dr .
+\]
+</div>
+
+把 <span markdown="0">\(D_T\)</span> 除以 <span markdown="0">\(\varepsilon h\)</span> 并令 <span markdown="0">\(h\downarrow0\)</span>，得到 <span markdown="0">\(e^{T-s}\)</span>。扰动越早，反馈放大初始差异的时间越长。直接求原反馈下的条件期望，可以验证这是优势率的动作偏导
 
 <div class="study-equation">
 \[
@@ -260,7 +296,17 @@ Lijun Bo、Yijie Huang 和 Jingfei Wang 的两篇预印本给出了两种答案�
 \]
 </div>
 
-SMP 公式在时刻 <span markdown="0">\(t\)</span> 给出 <span markdown="0">\(e^t\)</span>，DPP 公式在同一时刻给出 <span markdown="0">\(e^{T-t}\)</span>。两者在 <span markdown="0">\(0\)</span> 至 <span markdown="0">\(T\)</span> 上的积分都等于 <span markdown="0">\(e^T-1\)</span>，恰好是 <span markdown="0">\(\mathbb E[X_T]\)</span> 关于 <span markdown="0">\(\psi\)</span> 的导数。在 <span markdown="0">\(t=0\)</span>，这两个被积函数分别为 <span markdown="0">\(1\)</span> 和 <span markdown="0">\(e^T\)</span>；一旦把逐点相等写进算法，这个最简单的检验就过不了。
+**为什么最后的策略梯度又相同？** 现在把参数 <span markdown="0">\(\psi\)</span> 在整个时段内都提高一点。方向 <span markdown="0">\(e=1\)</span> 对应 <span markdown="0">\(m_t=1\)</span>，状态敏感度满足 <span markdown="0">\(\dot S_t=S_t+1,\ S_0=0\)</span>，因而实际动作的全变分为 <span markdown="0">\(1+S_t=e^t\)</span>。代入两条公式，
+
+<div class="study-equation">
+\[
+ \underbrace{\int_0^T 1\cdot e^t\,dt}_{\mathrm{SMP}}
+ = e^T-1
+ =\underbrace{\int_0^T e^{T-t}\cdot 1\,dt}_{\mathrm{DPP}} .
+\]
+</div>
+
+SMP 在时刻 <span markdown="0">\(t\)</span> 计入从开头积累到现在的动作变化，DPP 在同一时刻计入从现在延续到终点的反馈效应。若用实验 A 测得的 <span markdown="0">\(1\)</span> 直接乘反馈偏导 <span markdown="0">\(1\)</span>，积分只得到 <span markdown="0">\(T\)</span>。取 <span markdown="0">\(T=1\)</span>，真实梯度约为 <span markdown="0">\(1.718\)</span>，漏算反馈会把它估成 <span markdown="0">\(1\)</span>。
 
 ## 三、只给出每条轨迹的总成本，怎样学习 Hamiltonian 梯度？
 {: #learning-control}
@@ -293,7 +339,9 @@ SMP 公式含有未知的 <span markdown="0">\((Y,Z)\)</span> 和模型系数。
 \]
 </div>
 
-第一项由基准轨迹与自己的函数 <span markdown="0">\(h_\theta\)</span> 计算。第二项用基准和扰动两组实验的平均总成本之差估计。因此不需要在每个网格时刻观测 <span markdown="0">\(f\)</span>。这里扰动的是**基准路径上已经定义的动作过程**；在扰动后的状态重新计算反馈会引入另一条变分。内层逐个学习参数方向都需要扰动信息，成本还得等到轨迹结束才能结算。
+第二行右侧的第一项可以从基准轨迹和自己的函数 <span markdown="0">\(h_\theta\)</span> 算出。剩下的方向导数，使用第三行的平均总成本差商估计。这一步对应例 1 的实验 A。基准动作和扰动方向都按原轨迹确定，只改变实际施加的动作过程。
+
+一次实验只能告诉我们沿选定方向的平均变化。若 <span markdown="0">\(h_\theta\)</span> 有 <span markdown="0">\(q\)</span> 个参数，原文算法 1 在一次内层更新中沿 <span markdown="0">\(q\)</span> 个参数方向收集扰动成本。这样即使看不到每个时刻的运行成本 <span markdown="0">\(f\)</span>，也可以训练梯度函数。能辨认哪些变化，取决于扰动方向和样本访问过的状态。
 
 **外层，如何更新策略？** 对策略的第 <span markdown="0">\(i\)</span> 个参数，用同一初值、同一噪声分别跑 <span markdown="0">\(u^\psi\)</span> 与 <span markdown="0">\(u^{\psi+\delta e_i}\)</span>，估计状态敏感度。记 <span markdown="0">\(\widehat{\mathbb E}\)</span> 为样本均值，积分在时间网格上求和。一次更新的第 <span markdown="0">\(i\)</span> 个分量为
 
@@ -310,7 +358,38 @@ SMP 公式含有未知的 <span markdown="0">\((Y,Z)\)</span> 和模型系数。
 \]
 </div>
 
-引理 3.4 给出配对差商的均方误差界 <span markdown="0">\(\mathbb E\sup_{t\le T}|\widehat S_{i,t}-S_{i,t}|^2\le C\delta^2\)</span>。一条不可重放的历史轨迹本身无法生成上述配对实验。无模型在这里说的是无需估计 <span markdown="0">\(b,\sigma\)</span> 或成本函数，其数据代价是控制扰动、策略扰动和多条完整轨迹。直接学习 <span markdown="0">\(h_\psi\)</span> 的收益也很具体：它的拟合误差直接进入梯度界；若先拟合优势率，再求导，则函数值接近本身不足以推出导数接近。[连续控制篇，第 8–11 页，式 (17)–(27) 与算法 1](https://arxiv.org/pdf/2609.38745v2#page=9)
+外层对应例 1 的实验 B。对 <span markdown="0">\(p\)</span> 个策略参数分别改变反馈并重新生成轨迹，再用同一初值和同一噪声与基准轨迹配对。引理 3.4 给出均方误差界 <span markdown="0">\(\mathbb E\sup_{t\le T}|\widehat S_{i,t}-S_{i,t}|^2\le C\delta^2\)</span>。这说明了为什么即便未知 <span markdown="0">\(b,\sigma,f,g\)</span>，仍能更新策略，也解释了为什么一批无法重放的历史记录很难直接支持这套差分算法。[连续控制篇，算法 1，第 4–16 行](https://arxiv.org/pdf/2609.38745v2#page=11)
+
+### 直接学梯度，究竟省了哪一步？
+{: #gradient-error}
+
+固定 <span markdown="0">\((t,x)\)</span>，设动作是一维的，目标动作为 <span markdown="0">\(a_0=u^\psi(t,x)\)</span>。把真实优势率简写成 <span markdown="0">\(A(a)\)</span>。下面这个小例子展示了先拟合函数、再对动作求导时可能出现的误差。令
+
+<div class="study-equation">
+\[
+ \widehat A_n(a)=A(a)+\frac{\sin(n(a-a_0))}{n}.
+\]
+</div>
+
+在目标动作处，<span markdown="0">\(\widehat A_n(a_0)=A(a_0)=0\)</span>，在整个动作区间上，函数值误差至多为 <span markdown="0">\(1/n\)</span>。但求导后，<span markdown="0">\(\widehat A_n'(a_0)-A'(a_0)=1\)</span>。取 <span markdown="0">\(a_0=0\)</span>、<span markdown="0">\(A(a)=-0.4a\)</span>，真实斜率为 <span markdown="0">\(-0.4\)</span>，拟合斜率却始终是 <span markdown="0">\(0.6\)</span>。若按局部斜率降低成本，真实曲线建议把动作调大，拟合曲线却建议调小。
+
+{% include smp-slope.html %}
+
+这个例子说明，从优势率的拟合质量推断策略梯度的精度，还得控制动作导数误差。再看 SMP。假设状态敏感度已精确算出，只将真实的 <span markdown="0">\(h_\psi\)</span> 换成 <span markdown="0">\(h_\theta\)</span>，把得到的方向导数记作 <span markdown="0">\(G_\theta[e]\)</span>。对命题 1 的期望积分应用 Cauchy–Schwarz 不等式，得到
+
+<div class="study-equation">
+\[
+\begin{aligned}
+ |G_\theta[e]-DJ(\psi)[e]|
+ &=\left|\mathbb E\int_0^T
+ \langle h_\theta(t,X_t)-h_\psi(t,X_t),v_t\rangle\,dt\right|\\
+ &\le \sqrt{2L(\theta;\psi)}
+       \left(\mathbb E\int_0^T\|v_t\|^2dt\right)^{1/2}.
+\end{aligned}
+\]
+</div>
+
+**内层的拟合误差可以直接用来估计外层的梯度误差。** 再计入状态敏感度差商，原文在其假设下得到这两项误差的合并上界 <span markdown="0">\(C(\delta+\sqrt{L})\)</span>。有限样本和时间离散还会带来额外误差。实际需要的轨迹数取决于参数维数、扰动尺度和成本噪声。[连续控制篇，第 13 页的比较](https://arxiv.org/pdf/2609.38745v2#page=13) · [定理 4.3 的证明，式 (54) 后](https://arxiv.org/pdf/2609.38745v2#page=21)
 
 **收敛结论的范围。** 内层步长 <span markdown="0">\(\eta_k\to0\)</span>、<span markdown="0">\(\sum_k\eta_k=\infty\)</span>、<span markdown="0">\(\sum_k\eta_k\varepsilon_k^2&lt;\infty\)</span> 时，在论文的假设与数值误差控制下，内层损失有极限，损失梯度趋零。设 <span markdown="0">\(L_n\)</span> 是第 <span markdown="0">\(n\)</span> 次外层更新使用的实际残余拟合损失。若外层步长满足
 
@@ -359,7 +438,9 @@ SMP 公式含有未知的 <span markdown="0">\((Y,Z)\)</span> 和模型系数。
 ## 四、最优停止怎样变成一个可扰动的控制问题？
 {: #intensity}
 
-第二篇改为**最大化收益**。状态扩散 <span markdown="0">\(dX_t=b(t,X_t)\,dt+\sigma(t,X_t)\,dW_t\)</span> 自主演化。记 <span markdown="0">\(f_t=f(t,X_t)\)</span>、<span markdown="0">\(g_t=g(t,X_t)\)</span>；<span markdown="0">\(\mathcal T^W_{[0,T]}\)</span> 表示只使用初始状态和截至当时的布朗信息并且不超过 <span markdown="0">\(T\)</span> 的停时。目标为
+再看一份美式看跌期权。改变行权规则，影响的是你能在何时拿到多少钱。只要交易者的行权行为不影响标的价格，同一条完整价格路径就可以用来评价许多条行权规则。这一处结构差异，使第二篇能把“动作稍作改变有什么影响”推进到“换掉整条策略能多得多少”。
+
+第二篇改为**最大化收益**。状态扩散 <span markdown="0">\(dX_t=b(t,X_t)\,dt+\sigma(t,X_t)\,dW_t\)</span> 自主演化。记 <span markdown="0">\(f_t=f(t,X_t)\)</span>、<span markdown="0">\(g_t=g(t,X_t)\)</span>，<span markdown="0">\(\mathcal T^W_{[0,T]}\)</span> 表示只使用初始状态和截至当时的布朗信息、且不超过 <span markdown="0">\(T\)</span> 的停时。目标为
 
 <div class="study-equation">
 \[
@@ -439,7 +520,37 @@ SMP 公式含有未知的 <span markdown="0">\((Y,Z)\)</span> 和模型系数。
 \]
 </div>
 
-这一回伴随变量确实等于单位质量的策略价值，原因可从增广价值 <span markdown="0">\(\ell\,v^\lambda(t,x)\)</span> 看出来：它对 <span markdown="0">\(\ell\)</span> 的导数就是 <span markdown="0">\(v^\lambda\)</span>。第一篇讨论的是对受控状态 <span markdown="0">\(x\)</span> 的变分，两种结论因此可以同时成立。定义**停止差** <span markdown="0">\(\Delta^\lambda(t,x)=g(t,x)-v^\lambda(t,x)\)</span>。正值表示立即拿到的收益超过沿当前强度继续运行的价值，负值表示沿当前策略继续更有利。原障碍问题中的 <span markdown="0">\(g-U\le0\)</span> 则以最优停时为参照，两者的符号性质不同。[最优停止篇，第 5–7 页，式 (10)–(14)、(22)](https://arxiv.org/pdf/2611.36085v2#page=5)
+这次伴随变量恰好等于单位生存质量的策略价值。原因在于，给定 <span markdown="0">\((t,x)\)</span> 和未来强度规则，当前生存质量翻倍，后续各项期望收益也一起翻倍。增广价值为 <span markdown="0">\(\ell\,v^\lambda(t,x)\)</span>，它对 <span markdown="0">\(\ell\)</span> 的导数就是 <span markdown="0">\(v^\lambda\)</span>。
+
+定义**停止差** <span markdown="0">\(\Delta^\lambda(t,x)=g(t,x)-v^\lambda(t,x)\)</span>。正值表示立即领取比沿当前强度继续运行更有利，负值则相反。这里比较的是当前策略。以原问题的最优停时为参照时，随时都可以选择立刻停止，所以 <span markdown="0">\(g-U\le0\)</span>。[最优停止篇，式 (10)–(14)、(22)](https://arxiv.org/pdf/2611.36085v2#page=5)
+
+### 停止差也是 DPP 优势率的斜率
+{: #gap-as-slope}
+
+假设 <span markdown="0">\(v^\lambda\)</span> 足够光滑。从单位生存质量出发，沿当前强度继续执行，DPP 的评价方程为
+
+<div class="study-equation">
+\[
+ (\partial_t+\mathcal L)v^\lambda+f+\lambda(g-v^\lambda)=0 .
+\]
+</div>
+
+把当前一小段的强度改成 <span markdown="0">\(a\)</span>，以后恢复 <span markdown="0">\(\lambda(t,x)\)</span>。每单位时间的停止收益多了 <span markdown="0">\((a-\lambda)g\)</span>，失去的延续价值多了 <span markdown="0">\((a-\lambda)v^\lambda\)</span>。两项相减，正是这个强度动作的优势率。用评价方程消去与 <span markdown="0">\(a\)</span> 无关的部分，得到
+
+<div class="study-equation">
+\[
+\begin{aligned}
+ A_{\mathrm{st}}^\lambda(t,x,a)
+   &=(\partial_t+\mathcal L)v^\lambda+f+a(g-v^\lambda)\\
+   &=(a-\lambda(t,x))\,\Delta^\lambda(t,x),\\
+ \partial_a A_{\mathrm{st}}^\lambda
+   &=\Delta^\lambda(t,x)=\frac{1}{\ell}\,\partial_a H
+       \qquad (p=v^\lambda(t,x),\ \ell>0).
+\end{aligned}
+\]
+</div>
+
+对照例 1，这里两种动作导数在按生存质量归一化后**逐点相等**。强度改变了 <span markdown="0">\(L\)</span>，却不会改变 <span markdown="0">\(X\)</span>，后续反馈 <span markdown="0">\(\lambda(t,X_t)\)</span> 也不读取 <span markdown="0">\(L\)</span>。因此例 1 中“状态变化又引起未来动作变化”的那一项消失了。接下来的乘积证明直接使用伴随过程，在没有经典空间导数时依然可以比较两条强度策略。
 
 <section class="notice--info" aria-labelledby="stopping-identity">
 <h3 id="stopping-identity">命题 2　两种停止强度之间的精确收益差</h3>
@@ -537,9 +648,22 @@ SMP 公式含有未知的 <span markdown="0">\((Y,Z)\)</span> 和模型系数。
 \]
 </div>
 
-和第一篇一样，最后一项可由强度扰动的收益差商近似。这里有一个数据上的便利：<span markdown="0">\(X\)</span> 的演化不受强度影响。给定同一批完整状态路径以及沿途的 <span markdown="0">\(f_t,g_t\)</span>，候选强度改变时只需重算 <span markdown="0">\(L^\varphi\)</span> 和加权收益，无须生成另一批状态。每条固定策略能重用多少信息，取决于观测是否覆盖到 <span markdown="0">\(T\)</span>。[最优停止篇，第 9 页，式 (27)–(29)](https://arxiv.org/pdf/2611.36085v2#page=9)
+最后一项仍可用收益差商近似。现在固定一批完整的 <span markdown="0">\(X,f,g\)</span> 路径，把候选强度代入指数生存权重，重算加权收益即可。与第一篇相比，每次扰动都能重用原来的状态轨迹。这个便利来自物理状态独立于停止强度，任何利用这一结构的算法都能受益。若历史数据在实际停止时就中断，后半段路径缺失，直接重算会有困难。[最优停止篇，式 (27)–(29)](https://arxiv.org/pdf/2611.36085v2#page=9)
 
-设 <span markdown="0">\(h_n\)</span> 是第 <span markdown="0">\(n\)</span> 轮的近似停止差。作者用 <span markdown="0">\(\lambda^{n+1}=(1-\rho_n)\lambda^n+\rho_n B_M(h_n)\)</span> 做松弛更新。若 <span markdown="0">\(h_n\)</span> 与真值异号，则 <span markdown="0">\(|\Delta^{\lambda^n}|\le |h_n-\Delta^{\lambda^n}|\)</span>。也就是说，在真正差距很小的时刻，判错一次方向的直接损失也很小。为衡量离最优还有多远，定义当前策略尚能取得的一阶改进量
+这里也能看出 SMP 证明对正则性的要求。<span markdown="0">\(d(L^\varphi P^\lambda)\)</span> 可由伴随方程直接计算，无须先对 <span markdown="0">\(\Delta^\lambda(t,x)\)</span> 求时空导数。作者在注 5.6 比较了另一种直接对停止差构造鞅的做法，指出该做法可能需要 <span markdown="0">\(\Delta^\lambda\in C^{1,2}\)</span>，而上述加权回归只用到相应的可积性。到了下一节搜索执行阈值时，作者又使用了鞅方法。[最优停止篇，注 5.5–5.6](https://arxiv.org/pdf/2611.36085v2#page=11)
+
+设 <span markdown="0">\(h_n\)</span> 是第 <span markdown="0">\(n\)</span> 轮的近似停止差。作者用 <span markdown="0">\(\lambda^{n+1}=(1-\rho_n)\lambda^n+\rho_n B_M(h_n)\)</span> 做松弛更新。为了看清判错符号有什么后果，记当前真实停止差为 <span markdown="0">\(\Delta\)</span>，估计为 <span markdown="0">\(h\)</span>。以单位生存质量计，选错端点损失的即时改进量满足
+
+<div class="study-equation">
+\[
+ 0\le [B_M(\Delta)-B_M(h)]\Delta
+       \le (M-M^{-1})\,|h-\Delta| .
+\]
+</div>
+
+选同一端点时损失为零。选错时，两个强度相差 <span markdown="0">\(M-M^{-1}\)</span>，而 <span markdown="0">\(|\Delta|\le |h-\Delta|\)</span>。于是离边界很近时，即使判断错了，损失也可能很小。反过来，远离边界的少量误判可能很贵。这说明只看停止与继续的分类准确率，容易错过真正影响收益的误差。
+
+将所有时刻还能取得的一阶改进量按生存概率加权，得到
 
 <div class="study-equation">
 \[
@@ -614,7 +738,7 @@ SMP 公式含有未知的 <span markdown="0">\((Y,Z)\)</span> 和模型系数。
 \]
 </div>
 
-时间替换直接给出几乎处处的导数。在例 2 中 <span markdown="0">\(Q^a(y)=\min(y/a,T)\)</span>，在 <span markdown="0">\(y=aT\)</span> 确有折点。未知模型下，作者从轨迹拟合 <span markdown="0">\(\mu_\omega\)</span>，要求对可预测测试过程 <span markdown="0">\(\eta\)</span> 满足鞅正交条件
+在例 2 中 <span markdown="0">\(Q^a(y)=\min(y/a,T)\)</span>，在 <span markdown="0">\(y=aT\)</span> 确有折点。未知模型下，作者从轨迹拟合 <span markdown="0">\(\mu_\omega\)</span>，要求对可预测测试过程 <span markdown="0">\(\eta\)</span> 满足鞅正交条件
 
 <div class="study-equation">
 \[
@@ -638,10 +762,10 @@ SMP 公式含有未知的 <span markdown="0">\((Y,Z)\)</span> 和模型系数。
 
 五维首次变点检测实验则检验多维状态。各坐标 <span markdown="0">\(x_i\)</span> 是第 <span markdown="0">\(i\)</span> 个变点已发生的后验概率。在该模型中，至少一个变点已发生的后验概率为 <span markdown="0">\(q(x)=1-\prod_{i=1}^5(1-x_i)\)</span>。立刻报警得到 <span markdown="0">\(g=q\)</span>，继续等待按 <span markdown="0">\(f=-cq\)</span> 累积延迟代价。作者用 4,096 条独立轨迹评估学到的布朗停时，在 <span markdown="0">\(M\in\{5,10,20,50,100\}\)</span> 上与变分不等式的有限差分解比较。图 3 中报告的价值随 <span markdown="0">\(M\)</span> 增大总体接近基准，这是这些参数和样本下的观测。[最优停止篇，第 15–17 页，式 (43) 与图 3](https://arxiv.org/pdf/2611.36085v2#page=16)
 
-## 七、把两篇放回基于 DPP 的强化学习中
+## 七、什么时候值得用 SMP 做强化学习？
 {: #comparison}
 
-把讲义第 5 章和第 7 章的三种梯度放在一起，可按“策略参数改变了什么”来读。前两行都从 DPP 的固定策略评价方程求导，后两行在同一个确定性控制目标上可以相互核对。
+“动作怎样选”和“梯度怎样推导”是两个问题。随机或确定，描述给定状态后怎样选动作。DPP 和 SMP 则提供了推导梯度的两种办法。下表前两行都从固定策略的评价 PDE 求导，后两行处理同一个确定性反馈目标。
 
 | 梯度路线 | 参数改变什么 | 策略更新使用的量 | 从轨迹中怎样取得 |
 | --- | --- | --- | --- |
@@ -649,9 +773,11 @@ SMP 公式含有未知的 <span markdown="0">\((Y,Z)\)</span> 和模型系数。
 | 确定性策略梯度（Cheng–Guo–Zhang） | 固定状态处的反馈动作 | 策略参数偏导与优势率的动作偏导配对 | 在目标动作附近探索，用轨迹学习优势率，再对动作求导 |
 | SMP 策略梯度（Bo–Huang–Wang） | 实际施加的整条动作过程，包括状态变化引起的反馈响应 | 动作全变分与开环 Hamiltonian 的动作偏导配对 | 用受控扰动的整段成本差学习 Hamiltonian 梯度，用配对轨迹估计状态敏感度 |
 
-这里有两种不同的等价关系。对**同一个确定性反馈**，DPP 与 SMP 给出相同的期望策略梯度，例 1 说明其被积函数可以逐时不同。对**最优停止**，DPP 的障碍问题和强度控制在取上确界后有相同的原问题价值；固定强度上限时求出的是截断问题。停止篇利用强度在 Hamiltonian 中的线性，按停止差的符号改进策略，并不需要把一次停止决定对参数求导。
+**有了 SMP，强化学习还要解决什么？** 如果知道动力学和成本，就可以沿状态轨迹求解伴随 BSDE，再由 <span markdown="0">\(H_a\)</span> 计算策略梯度。模型未知时，连 <span markdown="0">\(b_a\)</span> 和 <span markdown="0">\(\sigma_a\)</span> 都无法直接代入。第一篇用总成本对不同扰动的响应，估计这些未知量在 <span markdown="0">\(H_a\)</span> 中的合成效果。伴随方程告诉我们该学什么，扰动实验提供训练数据。
 
-**随机化出现在哪里，也决定了学到的是什么。** Wang、Zariphopoulou 与 Zhou 的探索控制直接优化动作分布，以熵奖励在探索和即时表现之间权衡。连续控制篇的目标保留确定性反馈，探索来自可控的小扰动。对最优停止，Dong 研究了带正则的强度；Dai、Sun、Xu 与 Zhou 则从障碍问题的罚函数近似出发，令“停或继续”按 Bernoulli 分布选择，以熵鼓励探索。若写 <span markdown="0">\(d=g-v\)</span> 为相应正则化问题中的收益差、<span markdown="0">\(K\)</span> 为罚参数、<span markdown="0">\(\gamma\)</span> 为温度，Dai 等的局部改进可通过一次求导看清：
+### 随机探索和停止强度有什么关系？
+
+Wang、Zariphopoulou 与 Zhou 的探索控制直接优化动作分布，以熵奖励鼓励探索。连续控制篇的目标保留确定性反馈，训练时通过扰动收集数据。对最优停止，Dong 研究了带正则的强度。Dai、Sun、Xu 与 Zhou 从障碍问题的罚函数近似出发，令“停或继续”按 Bernoulli 分布选择。若 <span markdown="0">\(d=g-v\)</span> 表示相应正则化问题中的收益差，<span markdown="0">\(K\)</span> 为罚参数、<span markdown="0">\(\gamma>0\)</span> 为温度，Dai 等的局部改进满足
 
 <div class="study-equation">
 \[
@@ -665,4 +791,10 @@ SMP 公式含有未知的 <span markdown="0">\((Y,Z)\)</span> 和模型系数。
 
 此处的停止强度是 <span markdown="0">\(Kp^*\)</span>。Bo 等的截断问题里，局部目标是线性的 <span markdown="0">\(a\Delta^\lambda\)</span>，故可选端点 <span markdown="0">\(M\)</span> 或 <span markdown="0">\(M^{-1}\)</span>。两种写法都把即时收益同延续价值做差，但各自的价值函数由不同的目标决定。Bo 等使用指数时钟是为了把停时写成强度控制，随后还会从该时钟的阈值族中选出一个纯停时。[Wang、Zariphopoulou 与 Zhou，探索控制](https://jmlr.org/papers/v21/19-144.html) · [Dong，随机化最优停止](https://doi.org/10.1137/22M1516725) · [Dai、Sun、Xu 与 Zhou，第 2.3 节](https://arxiv.org/html/2408.09242v3#S2.SS3)
 
-回到开头的两个实验。只观察整条轨迹的总成本时，第一篇用可控扰动提取它对动作的方向导数；与 DPP 的优势率对照，二者在期望策略梯度上相遇。能够观察沿途状态与停止收益时，第二篇进一步利用了一个特殊结构：强度只改变还有多少轨迹存活，物理状态的演化可以保持相同。正因为能在同一条状态路径上换用另一条生存权重，局部的停止差才足以给出两种完整策略之间的精确收益差。第一篇在给定反馈参数族中沿梯度下降，得到梯度趋零的保证；第二篇利用强度的线性结构，能在固定区间内对所有候选策略作比较，因而得到了截断问题的全局价值保证。
+### 从手头的数据判断
+
+**能重复实验，成本只在结束时结算。** 第一篇的 SMP 方法值得考虑。多次扰动能提供方向导数信息，梯度场的拟合误差还可以直接用来估计策略梯度误差。实践中的限制是能否按基准动作施加扰动，能否用相同的噪声生成配对轨迹，以及每轮能承受多少次完整实验。[连续控制篇，算法 1](https://arxiv.org/pdf/2609.38745v2#page=11) · [作者对计算效率的讨论](https://arxiv.org/pdf/2609.38745v2#page=17)
+
+**能观测沿途收益，手头有覆盖目标动作邻域的行为轨迹。** 可以利用短窗口的鞅条件估计价值与优势率。若目标是确定性反馈，需要检验动作导数估得是否准确。如果目标是带熵的动作分布，随机策略梯度直接对应这个优化问题。仅凭第一篇给出的收敛定理，无法判定哪一种方法需要更少样本。
+
+**能看到完整路径，只需决定何时结束。** 第二篇最有用的结论是把局部的停止差变成一条精确的整段收益比较公式。DPP 说明停止差为何是优势率的斜率，SMP 说明怎样把它和新策略的生存概率配对。第一篇的梯度趋零只保证参数意义下的一阶平稳性。第二篇能进一步证明截断问题的价值收敛到全局最优，靠的是强度的线性结构和精确收益差公式。

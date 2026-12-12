@@ -1,0 +1,25 @@
+<link rel="stylesheet" href="{{ '/files/smp-rl/slope.css' | relative_url }}">
+<figure class="smp-slope" id="smp-slope" aria-labelledby="smp-slope-caption" hidden>
+  <figcaption id="smp-slope-caption">函数值越来越近，为什么下降方向还会相反？</figcaption>
+  <div class="smp-slope__controls">
+    <label for="smp-frequency">振荡频率 <i>n</i> = <output for="smp-frequency">12</output></label>
+    <input id="smp-frequency" type="range" min="4" max="80" step="1" value="12" aria-describedby="smp-slope-help">
+    <span>最大误差 <output for="smp-frequency">0.0833</output></span>
+  </div>
+  <div class="smp-slope__key">
+    <span>真实优势率，原点斜率 −0.4</span>
+    <span>拟合优势率，原点斜率 +0.6</span>
+  </div>
+  <div class="smp-slope__panels">
+    <div>
+      <strong>动作区间 [−1, 1]</strong>
+      <canvas role="img" aria-label="真实优势率向右下方倾斜，拟合曲线在它附近振荡。频率越高，最大误差越小。"></canvas>
+    </div>
+    <div>
+      <strong>原点附近，放大 <output for="smp-frequency">12</output> 倍</strong>
+      <canvas role="img" aria-label="原点附近放大后的两条曲线在原点相交。真实曲线向下，拟合曲线向上。"></canvas>
+    </div>
+  </div>
+  <p id="smp-slope-help">拖动滑块增大 <i>n</i>。阴影标出放大区间，局部图的横纵坐标同步放大。两条曲线始终在目标动作 0 处相交。</p>
+</figure>
+<script defer src="{{ '/files/smp-rl/slope.js' | relative_url }}"></script>

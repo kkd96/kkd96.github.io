@@ -1,0 +1,67 @@
+.smp-slope {
+  --slope-true: #006d70;
+  --slope-fit: #b44b1b;
+  --slope-muted: #4c626c;
+  --slope-grid: #d8e3e4;
+  --slope-highlight: #e0f1ef;
+  margin: 1.5rem 0;
+  padding: clamp(.7rem, 2vw, 1.2rem);
+  border: 1px solid var(--slope-grid);
+  border-radius: .5rem;
+  background: white;
+  color: #203b43;
+  font-variant-numeric: tabular-nums;
+}
+.smp-slope[hidden] { display: none; }
+html[data-theme="dark"] .smp-slope {
+  --slope-true: #73e0d9;
+  --slope-fit: #ffab78;
+  --slope-muted: #c1d2d8;
+  --slope-grid: #41565c;
+  --slope-highlight: #284749;
+  background: #1d2b31;
+  color: #e3eff1;
+}
+.smp-slope figcaption { margin: 0 0 .9rem; color: inherit; font: inherit; font-weight: 700; text-align: left; }
+.smp-slope__controls, .smp-slope__key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem 1rem;
+  font-size: .85em;
+}
+.smp-slope__controls label { margin: 0; font: inherit; }
+.smp-slope__controls output { color: var(--slope-true); font-weight: 700; }
+.smp-slope input[type="range"] {
+  flex: 1 0 8rem;
+  width: 100%;
+  height: 1.6rem;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--slope-true);
+  box-shadow: none;
+  cursor: pointer;
+}
+.smp-slope input:focus-visible { outline: 2px solid var(--slope-true); outline-offset: 3px; }
+.smp-slope__key { margin: .7rem 0 1rem; color: var(--slope-muted); font-size: .79em; }
+.smp-slope__key span::before {
+  content: "";
+  display: inline-block;
+  width: 1.65em;
+  margin: 0 .4em .25em 0;
+  border-top: 3px solid var(--slope-true);
+}
+.smp-slope__key span + span::before { border-top: 2px dashed var(--slope-fit); }
+.smp-slope__panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
+  gap: .8rem;
+  font-size: .82em;
+  text-align: center;
+}
+.smp-slope__panels canvas { display: block; width: 100%; height: 220px; }
+.smp-slope p { color: var(--slope-muted); margin: .6rem 0 0; font-size: .81em; line-height: 1.7; }
+@media (max-width: 35rem) {
+  .smp-slope__controls { justify-content: space-between; }
+  .smp-slope input[type="range"] { order: 1; flex-basis: 100%; }
+}

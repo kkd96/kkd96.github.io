@@ -7,7 +7,7 @@ mean-field-q-learning: 6078
 mean-field-reinforcement-learning: 2622
 continuous-time-rl-games: 5316
 quadratic-hedging-hawkes: 6508
-stochastic-maximum-principle-rl: 7489
+stochastic-maximum-principle-rl: 8988
 linear-fbsde-solvability-and-fbslq: 3195
 risk-sensitive-control-and-continuous-time-rl: 3100
 hawkes-control-insurance: 5517
